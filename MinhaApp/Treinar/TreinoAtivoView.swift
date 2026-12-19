@@ -16,7 +16,7 @@ struct TreinoAtivoView: View {
     @State private var aConfirmar = false
     @State private var fimDescanso: Date?
     @State private var saida: Saida?
-    @FocusState private var campoAtivo: Bool
+    @FocusState private var campoAtivo: Campo?
 
     private var gestor: GestorTreino { GestorTreino(context: context) }
 
@@ -29,13 +29,13 @@ struct TreinoAtivoView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Terminar") {
-                    campoAtivo = false
+                    campoAtivo = nil
                     aConfirmar = true
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("OK") { campoAtivo = false }
+                Button("OK") { campoAtivo = nil }
             }
         }
         .alert("Terminar o treino?", isPresented: $aConfirmar) {
@@ -99,7 +99,7 @@ struct TreinoAtivoView: View {
     }
 
     private func marcar(_ serie: WorkoutSet, em grupo: ExerciseGroup) {
-        campoAtivo = false
+        campoAtivo = nil
         let feita = gestor.alternar(serie, em: grupo)
         fimDescanso = feita ? Date.now.addingTimeInterval(Double(descanso)) : nil
     }
@@ -124,11 +124,17 @@ struct TreinoAtivoView: View {
     }
 }
 
+/// Identifica que campo tem o teclado. Cada campo precisa de um valor só seu.
+private enum Campo: Hashable {
+    case peso(PersistentIdentifier)
+    case repeticoes(PersistentIdentifier)
+}
+
 private struct SerieLinha: View {
     let numero: Int
     @Bindable var serie: WorkoutSet
     let unidade: UnidadePeso
-    var foco: FocusState<Bool>.Binding
+    var foco: FocusState<Campo?>.Binding
     let aoMarcar: () -> Void
 
     var body: some View {
@@ -142,14 +148,14 @@ private struct SerieLinha: View {
                     get: { unidade.deKg(serie.weightKg) },
                     set: { serie.weightKg = unidade.paraKg($0) }
                 ),
-                decimais: true, foco: foco
+                decimais: true, id: .peso(serie.persistentModelID), foco: foco
             )
             Text(unidade.rawValue).foregroundStyle(.secondary)
             Text("×").foregroundStyle(.secondary)
             CampoNumero(
                 nome: "Repetições da série \(numero)",
                 valor: Binding(get: { Double(serie.reps) }, set: { serie.reps = Int($0) }),
-                decimais: false, foco: foco
+                decimais: false, id: .repeticoes(serie.persistentModelID), foco: foco
             )
             Text("reps").foregroundStyle(.secondary)
             Button(action: aoMarcar) {
@@ -173,11 +179,11 @@ private struct CampoNumero: View {
     let nome: String
     @Binding var valor: Double
     let decimais: Bool
-    var foco: FocusState<Bool>.Binding
+    let id: Campo
+    var foco: FocusState<Campo?>.Binding
 
     @State private var texto = ""
     @State private var valorAntes = 0.0
-    @FocusState private var editando: Bool
 
     var body: some View {
         TextField("0", text: $texto)
@@ -186,8 +192,7 @@ private struct CampoNumero: View {
             .font(.title3.monospacedDigit())
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
-            .focused($editando)
-            .focused(foco)
+            .focused(foco, equals: id)
             .accessibilityLabel(nome)
             .onAppear { texto = formatado }
             .onChange(of: texto) { _, novo in
@@ -206,6 +211,8 @@ private struct CampoNumero: View {
             }
             .onChange(of: valor) { if !editando { texto = formatado } }
     }
+
+    private var editando: Bool { foco.wrappedValue == id }
 
     private var formatado: String {
         valor.formatted(.number.precision(.fractionLength(0...(decimais ? 2 : 0))).grouping(.never))

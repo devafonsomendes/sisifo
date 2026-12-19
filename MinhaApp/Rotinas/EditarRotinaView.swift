@@ -12,7 +12,7 @@ struct EditarRotinaView: View {
     var body: some View {
         List {
             Section("Nome") {
-                TextField("Nome da rotina", text: $rotina.name)
+                TextField("Ex.: Push, Pull, Pernas", text: $rotina.name)
             }
             Section("Exercícios") {
                 ForEach(rotina.sortedItems) { ItemRotinaLinha(item: $0) }
@@ -61,7 +61,7 @@ private struct ItemRotinaLinha: View {
     @Bindable var item: RoutineItem
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(item.exercise?.name ?? "Exercício apagado").font(.headline)
             Stepper("Séries: \(item.targetSets)", value: $item.targetSets, in: 1...10)
             Stepper("Repetições: \(item.targetReps)", value: $item.targetReps, in: 1...50)

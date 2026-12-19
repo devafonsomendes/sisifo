@@ -30,7 +30,7 @@ struct RotinasView: View {
             .navigationDestination(for: Routine.self) { EditarRotinaView(rotina: $0) }
             .toolbar {
                 Button("Nova rotina", systemImage: "plus") {
-                    let nova = Routine(name: "Nova rotina")
+                    let nova = Routine(name: "")
                     context.insert(nova)
                     // Guardar já dá à rotina um identificador definitivo antes de navegarmos para ela.
                     try? context.save()
