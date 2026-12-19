@@ -1,10 +1,10 @@
-# MinhaApp: projeto base iOS (SwiftUI)
+# Instalar e correr no iPhone
 
-Está em `~/projects/MinhaApp`. É um esqueleto genérico: um ecrã com um botão e um contador. Serve para confirmares que consegues compilar e pôr uma app no teu iPhone. Quando escolheres a ideia, trocas o ecrã.
+Precisas de um Mac com Xcode 16 ou mais recente e de um iPhone com iOS 17 ou mais recente.
 
 ## 1. Abrir no Xcode
 1. No Finder, vai a `projects/MinhaApp` e faz duplo clique em `MinhaApp.xcodeproj`.
-2. Do lado esquerdo vês a pasta `MinhaApp` com os ficheiros `.swift`. O ecrã está em `ContentView.swift`.
+2. Do lado esquerdo vês a pasta `MinhaApp` com os ficheiros `.swift`. Os separadores estão em `ContentView.swift`.
 3. Abre `ContentView.swift` e, à direita, aparece a pré-visualização (Canvas). Se não aparecer: menu Editor > Canvas.
 
 ## 2. Conta Apple (não precisas de pagar para começar)
@@ -28,9 +28,8 @@ No topo da janela, ao lado do botão ▶, escolhe um iPhone (ex.: "iPhone 16") e
 3. No Xcode, no topo, escolhe o teu iPhone em vez do simulador e carrega em ▶.
 4. Da primeira vez o iPhone vai recusar abrir a app. Vai a Definições > Geral > **VPN e gestão de dispositivos**, toca no teu Apple ID e em **Confiar**. Volta a carregar em ▶.
 
-## 6. Quando tiveres a ideia: mudar o nome
+## 6. Mudar o nome e o ícone
 - **Nome que aparece debaixo do ícone:** TARGETS > MinhaApp > Build Settings > procura "Display Name" e muda "Minha App".
-- **Título dentro da app:** `AppConfig.swift`.
 - **Nome do projeto inteiro:** clica no nome "MinhaApp" na barra esquerda (projeto azul), carrega Enter, escreve o nome novo e aceita o que o Xcode propõe renomear.
 - **Ícone:** arrasta uma imagem 1024×1024 PNG para `Assets.xcassets` > AppIcon.
 
