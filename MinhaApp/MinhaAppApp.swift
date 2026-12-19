@@ -17,7 +17,7 @@ struct MinhaAppApp: App {
 
     var body: some Scene {
         WindowGroup {
-            EscolherExercicioView { _ in }
+            RotinasView()
         }
         .modelContainer(container)
     }
