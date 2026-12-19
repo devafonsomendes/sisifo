@@ -30,6 +30,8 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 - As listas são opcionais e todos os campos têm valor por defeito porque o CloudKit (iCloud) o exige. Fazer isto agora evita uma migração de dados mais tarde.
 - O SwiftData não garante a ordem das listas. Daí os campos `order` e as propriedades como `sortedItems`.
 
+**`Dados/BaseDeDados.swift`** abre a base de dados e dá uma versão ao modelo. Se na fase 2 mudares uma entidade, crias um `EsquemaV2` e dizes ao plano de migração como passar de uma para a outra, sem perder treinos.
+
 **`Dados/ExerciciosIniciais.swift`** lê `exercicios.json` no primeiro arranque e guarda os 42 exercícios. `Decodable` faz o Swift converter o JSON em structs sem escreveres o parser.
 
 **`Dados/Peso.swift`** converte entre kg e lb. Os pesos ficam sempre guardados em kg e a conversão só acontece ao mostrar.
@@ -56,7 +58,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 ## Arranque
 
-**`MinhaAppApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. **`ContentView.swift`** são os três separadores.
+**`MinhaAppApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores.
 
 ## Testes
 

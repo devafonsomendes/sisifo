@@ -13,7 +13,7 @@ struct GestorTreino {
             guard let exercicio = item.exercise else { continue }
             try adicionar(exercicio, a: treino, series: item.targetSets, repeticoes: item.targetReps)
         }
-        try context.save()
+        try guardar()
         return treino
     }
 
@@ -48,7 +48,7 @@ struct GestorTreino {
     }
 
     /// Marca ou desmarca uma série. Devolve true se ficou feita.
-    func alternar(_ serie: WorkoutSet, em grupo: ExerciseGroup) -> Bool {
+    func alternar(_ serie: WorkoutSet, em grupo: ExerciseGroup) throws -> Bool {
         serie.isDone.toggle()
         if serie.isDone {
             // Primeira vez num exercício: as séries seguintes ainda estão a 0, copia o peso.
@@ -57,7 +57,7 @@ struct GestorTreino {
                 seguinte.weightKg = serie.weightKg
             }
         }
-        try? context.save()
+        try guardar()
         return serie.isDone
     }
 
@@ -65,7 +65,24 @@ struct GestorTreino {
     func terminar(_ treino: Workout) throws {
         for serie in treino.allSets where !serie.isDone { context.delete(serie) }
         treino.endedAt = .now
-        try context.save()
+        try guardar()
+    }
+
+    /// Apaga o treino e, por cascata, as suas séries.
+    func descartar(_ treino: Workout) throws {
+        context.delete(treino)
+        try guardar()
+    }
+
+    /// Se guardar falhar, desfaz as alterações por guardar: o treino continua aberto
+    /// e o que está no ecrã volta a ser igual ao que está na base de dados.
+    private func guardar() throws {
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     /// As séries feitas no treino terminado mais recente que inclui este exercício.

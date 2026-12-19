@@ -46,8 +46,8 @@ struct GestorTreinoTests {
         grupo.sets[0].weightKg = 60
         grupo.sets[1].weightKg = 62.5
         grupo.sets[1].reps = 6
-        _ = gestor.alternar(grupo.sets[0], em: grupo)
-        _ = gestor.alternar(grupo.sets[1], em: grupo)
+        _ = try gestor.alternar(grupo.sets[0], em: grupo)
+        _ = try gestor.alternar(grupo.sets[1], em: grupo)
         try gestor.terminar(primeiro)
 
         // Só fiz 2 séries: a 3.ª de hoje repete a última que existe.
@@ -62,16 +62,16 @@ struct GestorTreinoTests {
         let grupo = treino.groups[0]
         grupo.sets[0].weightKg = 50
         grupo.sets[2].weightKg = 40
-        #expect(gestor.alternar(grupo.sets[0], em: grupo))
+        #expect(try gestor.alternar(grupo.sets[0], em: grupo))
         #expect(grupo.sets.map(\.weightKg) == [50, 50, 40])
-        #expect(!gestor.alternar(grupo.sets[0], em: grupo))
+        #expect(try gestor.alternar(grupo.sets[0], em: grupo) == false)
     }
 
     @Test func terminarDeitaForaAsSeriesPorFazer() throws {
         let treino = try gestor.iniciar(rotina: rotina())
         let grupo = treino.groups[0]
         grupo.sets[0].weightKg = 50
-        _ = gestor.alternar(grupo.sets[0], em: grupo)
+        _ = try gestor.alternar(grupo.sets[0], em: grupo)
         try gestor.terminar(treino)
         #expect(treino.endedAt != nil)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == 1)
@@ -81,7 +81,7 @@ struct GestorTreinoTests {
     @Test func editarARotinaNaoMudaOHistorico() throws {
         let plano = rotina()
         let treino = try gestor.iniciar(rotina: plano)
-        _ = gestor.alternar(treino.groups[0].sets[0], em: treino.groups[0])
+        _ = try gestor.alternar(treino.groups[0].sets[0], em: treino.groups[0])
         try gestor.terminar(treino)
         context.delete(plano)
         try context.save()
@@ -91,8 +91,7 @@ struct GestorTreinoTests {
 
     @Test func descartarApagaTambemAsSeries() throws {
         let treino = try gestor.iniciar(rotina: rotina())
-        context.delete(treino)
-        try context.save()
+        try gestor.descartar(treino)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 1)
     }
@@ -121,7 +120,7 @@ struct PesoTests {
 /// Garante que ninguém quebra, sem querer, as regras do CloudKit.
 struct CompatibilidadeICloudTests {
     @Test func modeloCumpreAsRegrasDoCloudKit() {
-        let schema = Schema([Exercise.self, Routine.self, Workout.self])
+        let schema = Schema(versionedSchema: EsquemaV1.self)
         #expect(schema.entities.count == 5)
         for entidade in schema.entities {
             for campo in entidade.attributes {

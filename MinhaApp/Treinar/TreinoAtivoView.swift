@@ -4,6 +4,8 @@ import SwiftData
 /// O ecrã principal da app: séries já preenchidas, um toque em ✓ regista cada uma.
 struct TreinoAtivoView: View {
     let treino: Workout
+    /// Chamado se guardar falhar ao sair: nessa altura este ecrã já fechou e não pode mostrar o alerta.
+    let aoFalharSaida: (Error) -> Void
 
     private enum Saida { case terminar, descartar }
 
@@ -16,6 +18,7 @@ struct TreinoAtivoView: View {
     @State private var aConfirmar = false
     @State private var fimDescanso: Date?
     @State private var saida: Saida?
+    @State private var erro: String?
     @FocusState private var campoAtivo: Campo?
 
     private var gestor: GestorTreino { GestorTreino(context: context) }
@@ -48,8 +51,11 @@ struct TreinoAtivoView: View {
             Text(mensagemFim)
         }
         .sheet(isPresented: $aEscolher) {
-            EscolherExercicioView { try? gestor.adicionar($0, a: treino) }
+            EscolherExercicioView { exercicio in
+                tentar { try gestor.adicionar(exercicio, a: treino) }
+            }
         }
+        .alertaErro($erro)
         // O ecrã do iPhone não se apaga enquanto este ecrã está aberto.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear {
@@ -100,8 +106,14 @@ struct TreinoAtivoView: View {
 
     private func marcar(_ serie: WorkoutSet, em grupo: ExerciseGroup) {
         campoAtivo = nil
-        let feita = gestor.alternar(serie, em: grupo)
-        fimDescanso = feita ? Date.now.addingTimeInterval(Double(descanso)) : nil
+        tentar {
+            let feita = try gestor.alternar(serie, em: grupo)
+            fimDescanso = feita ? Date.now.addingTimeInterval(Double(descanso)) : nil
+        }
+    }
+
+    private func tentar(_ acao: () throws -> Void) {
+        do { try acao() } catch { erro = error.localizedDescription }
     }
 
     private func sair(_ como: Saida) {
@@ -112,14 +124,14 @@ struct TreinoAtivoView: View {
     /// Só mexe nos dados depois de o ecrã fechar, para a lista nunca
     /// tentar desenhar séries que já foram apagadas.
     private func concluirSaida() {
-        switch saida {
-        case .terminar:
-            try? gestor.terminar(treino)
-        case .descartar:
-            context.delete(treino)
-            try? context.save()
-        case nil:
-            break
+        do {
+            switch saida {
+            case .terminar: try gestor.terminar(treino)
+            case .descartar: try gestor.descartar(treino)
+            case nil: break
+            }
+        } catch {
+            aoFalharSaida(error)
         }
     }
 }

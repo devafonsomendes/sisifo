@@ -46,7 +46,9 @@ struct TreinarView: View {
                 }
             }
             .navigationTitle("Treinar")
-            .navigationDestination(for: Workout.self) { TreinoAtivoView(treino: $0) }
+            .navigationDestination(for: Workout.self) { treino in
+                TreinoAtivoView(treino: treino) { erro = $0.localizedDescription }
+            }
             .toolbar {
                 Menu("Definições", systemImage: "gearshape") {
                     Picker("Unidade de peso", selection: $unidade) {
@@ -59,11 +61,7 @@ struct TreinarView: View {
                     .pickerStyle(.menu)
                 }
             }
-            .alert("Não foi possível começar o treino", isPresented: .constant(erro != nil)) {
-                Button("OK") { erro = nil }
-            } message: {
-                Text(erro ?? "")
-            }
+            .alertaErro($erro)
         }
     }
 
