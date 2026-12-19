@@ -1,0 +1,91 @@
+import SwiftUI
+import SwiftData
+
+/// Separador "Histórico": treinos terminados, do mais recente para o mais antigo.
+struct HistoricoView: View {
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<Workout> { $0.endedAt != nil }, sort: \Workout.startedAt, order: .reverse)
+    private var treinos: [Workout]
+    @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
+
+    /// Treinos agrupados pelo primeiro dia do mês em que aconteceram.
+    private var meses: [(mes: Date, treinos: [Workout])] {
+        let calendario = Calendar.current
+        return Dictionary(grouping: treinos) {
+            calendario.dateInterval(of: .month, for: $0.startedAt)?.start ?? $0.startedAt
+        }
+        .map { (mes: $0.key, treinos: $0.value) }
+        .sorted { $0.mes > $1.mes }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(meses, id: \.mes) { grupo in
+                    Section(grupo.mes.formatted(.dateTime.month(.wide).year())) {
+                        ForEach(grupo.treinos) { treino in
+                            NavigationLink(value: treino) { linha(treino) }
+                                .swipeActions(allowsFullSwipe: false) {
+                                    Button("Apagar", role: .destructive) { context.delete(treino) }
+                                }
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if treinos.isEmpty {
+                    ContentUnavailableView(
+                        "Sem treinos",
+                        systemImage: "clock",
+                        description: Text("Os treinos que terminares aparecem aqui.")
+                    )
+                }
+            }
+            .navigationTitle("Histórico")
+            .navigationDestination(for: Workout.self) { DetalheTreinoView(treino: $0) }
+        }
+    }
+
+    private func linha(_ treino: Workout) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(treino.title).font(.headline)
+            Text(treino.startedAt.formatted(.dateTime.weekday(.wide).day().month().hour().minute()))
+                .font(.subheadline)
+            Text("Séries: \(treino.doneSets.count) · Volume: \(unidade.volume(treino.volumeKg))")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Todas as séries feitas num treino.
+struct DetalheTreinoView: View {
+    let treino: Workout
+    @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Data", value: treino.startedAt.formatted(date: .long, time: .shortened))
+                if let fim = treino.endedAt {
+                    LabeledContent("Duração", value: duracao(ate: fim))
+                }
+                LabeledContent("Volume", value: unidade.volume(treino.volumeKg))
+            }
+            ForEach(treino.groups) { grupo in
+                Section(grupo.name) {
+                    ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
+                        LabeledContent("Série \(i + 1)", value: "\(unidade.texto(serie.weightKg)) × \(serie.reps)")
+                    }
+                }
+            }
+        }
+        .navigationTitle(treino.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func duracao(ate fim: Date) -> String {
+        Duration.seconds(fim.timeIntervalSince(treino.startedAt))
+            .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}

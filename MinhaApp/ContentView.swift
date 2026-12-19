@@ -8,6 +8,8 @@ struct ContentView: View {
                 .tabItem { Label("Treinar", systemImage: "dumbbell.fill") }
             RotinasView()
                 .tabItem { Label("Rotinas", systemImage: "list.bullet.rectangle") }
+            HistoricoView()
+                .tabItem { Label("Histórico", systemImage: "clock.arrow.circlepath") }
         }
     }
 }
