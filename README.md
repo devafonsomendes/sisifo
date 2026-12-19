@@ -31,6 +31,10 @@ O [guia do código](GUIA-DO-CODIGO.md) explica cada ficheiro.
 
 Precisa de Xcode 16 ou mais recente e iOS 17 ou mais recente. Abre `MinhaApp.xcodeproj` e carrega em ⌘R; os testes correm com ⌘U. Para instalar num iPhone, vê [INSTALAR.md](INSTALAR.md).
 
+## Licença
+
+[MIT](LICENSE)
+
 ## A seguir
 
 - Progressão automática por exercício
