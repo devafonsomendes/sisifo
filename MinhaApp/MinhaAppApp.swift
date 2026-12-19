@@ -17,7 +17,7 @@ struct MinhaAppApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RotinasView()
+            ContentView()
         }
         .modelContainer(container)
     }
