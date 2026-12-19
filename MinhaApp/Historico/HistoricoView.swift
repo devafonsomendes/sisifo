@@ -75,13 +75,20 @@ struct DetalheTreinoView: View {
             ForEach(treino.groups) { grupo in
                 Section(grupo.name) {
                     ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
-                        LabeledContent("Série \(i + 1)", value: "\(unidade.texto(serie.weightKg)) × \(serie.reps)")
+                        LabeledContent("Série \(i + 1)", value: descricao(serie, porTempo: grupo.isTimed))
                     }
                 }
             }
         }
         .navigationTitle(treino.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Ex.: "60 kg × 10", "12 reps" ou "45 s". O peso só aparece se existir.
+    private func descricao(_ serie: WorkoutSet, porTempo: Bool) -> String {
+        let feito = porTempo ? "\(serie.durationSeconds) s" : "\(serie.reps)"
+        if serie.weightKg > 0 { return "\(unidade.texto(serie.weightKg)) × \(feito)" }
+        return porTempo ? feito : "\(feito) reps"
     }
 
     private func duracao(ate fim: Date) -> String {

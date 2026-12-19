@@ -1,28 +1,93 @@
 import Foundation
 import SwiftData
 
-/// Lê o ficheiro exercicios.json e guarda os exercícios no primeiro arranque.
+/// Lê o ficheiro exercicios.json e junta o catálogo à base de dados.
+///
+/// Corre em todos os arranques e é idempotente (correr duas vezes = correr uma):
+///   - exercício do catálogo que ainda não existe → é inserido;
+///   - exercício que já existe (pelo `seedID`, ou pelo nome se veio da versão antiga
+///     do JSON sem `id`) → só se preenchem os campos novos que estiverem vazios.
+/// Nunca apaga nada e nunca toca em exercícios personalizados (`isCustom`).
+///
+/// Porque não "só no primeiro arranque": a versão antiga fazia `fetchCount == 0`,
+/// por isso um JSON maior nunca chegava a uma app já instalada. Assim chega.
+///
+/// Consequência: se um dia apagares um exercício do catálogo, ele volta no
+/// arranque seguinte. Para esconder exercícios usa `isArchived` (fase 2 do plano),
+/// nunca `context.delete`.
 enum ExerciciosIniciais {
-    private struct Item: Decodable {
+    /// O formato de cada linha do JSON. Os campos novos são opcionais para o
+    /// decoder também aceitar o ficheiro antigo (só name/muscleGroup/equipment).
+    struct Item: Decodable {
+        let id: String?
         let name: String
+        let nameEn: String?
         let muscleGroup: String
+        let secondaryMuscles: [String]?
         let equipment: String
+        let kind: ExerciseKind?
     }
 
-    static func carregarSeNecessario(em context: ModelContext) throws {
-        let jaExistem = try context.fetchCount(
-            FetchDescriptor<Exercise>(predicate: #Predicate { !$0.isCustom })
-        )
-        guard jaExistem == 0 else { return }
-
-        guard let url = Bundle.main.url(forResource: "exercicios", withExtension: "json") else {
+    static func lerCatalogo(bundle: Bundle = .main) throws -> [Item] {
+        guard let url = bundle.url(forResource: "exercicios", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        let items = try JSONDecoder().decode([Item].self, from: Data(contentsOf: url))
+        return try JSONDecoder().decode([Item].self, from: Data(contentsOf: url))
+    }
+
+    /// Chamado em cada arranque, por BaseDeDados.abrir().
+    static func carregarSeNecessario(em context: ModelContext) throws {
+        try sincronizar(try lerCatalogo(), em: context)
+    }
+
+    /// Separado de `carregarSeNecessario` para os testes poderem passar itens à mão.
+    static func sincronizar(_ items: [Item], em context: ModelContext) throws {
+        let existentes = try context.fetch(
+            FetchDescriptor<Exercise>(predicate: #Predicate { !$0.isCustom })
+        )
+        // `uniquingKeysWith` em vez de `uniqueKeysWithValues`: se houver duplicados
+        // (ex.: dois iPhones com iCloud), não rebenta, fica com o primeiro.
+        var porSeed = Dictionary(
+            existentes.filter { !$0.seedID.isEmpty }.map { ($0.seedID, $0) },
+            uniquingKeysWith: { primeiro, _ in primeiro }
+        )
+        let porNome = Dictionary(
+            existentes.filter { $0.seedID.isEmpty }.map { ($0.name, $0) },
+            uniquingKeysWith: { primeiro, _ in primeiro }
+        )
+
+        var mudou = false
         for item in items {
-            context.insert(Exercise(name: item.name, muscleGroup: item.muscleGroup, equipment: item.equipment))
+            let seed = item.id ?? item.name
+            if let ex = porSeed[seed] ?? porNome[item.name] {
+                mudou = completar(ex, com: item, seed: seed) || mudou
+            } else {
+                let novo = Exercise(name: item.name, muscleGroup: item.muscleGroup, equipment: item.equipment)
+                _ = completar(novo, com: item, seed: seed)
+                context.insert(novo)
+                porSeed[seed] = novo
+                mudou = true
+            }
         }
-        try context.save()
+        if mudou { try context.save() }
+    }
+
+    /// Preenche só o que está vazio, para não estragar o que já lá está.
+    /// Devolve `true` se alterou alguma coisa.
+    private static func completar(_ ex: Exercise, com item: Item, seed: String) -> Bool {
+        var mudou = false
+        // O tipo só se define quando o exercício recebe o seedID (inserção nova ou
+        // upgrade da versão antiga). Depois disso, se o mudares na app, fica o teu.
+        if ex.seedID.isEmpty {
+            ex.seedID = seed
+            if let kind = item.kind { ex.kind = kind }
+            mudou = true
+        }
+        if ex.nameEn.isEmpty, let en = item.nameEn { ex.nameEn = en; mudou = true }
+        if ex.secondaryMuscles.isEmpty, let sec = item.secondaryMuscles, !sec.isEmpty {
+            ex.secondaryMuscles = sec; mudou = true
+        }
+        return mudou
     }
 }
 

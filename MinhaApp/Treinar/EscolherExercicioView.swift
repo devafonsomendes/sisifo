@@ -14,7 +14,9 @@ struct EscolherExercicioView: View {
     private var filtrados: [Exercise] {
         exercicios.filter { ex in
             (musculo == nil || ex.muscleGroup == musculo)
-                && (pesquisa.isEmpty || ex.name.localizedStandardContains(pesquisa))
+                && (pesquisa.isEmpty
+                    || ex.name.localizedStandardContains(pesquisa)
+                    || ex.nameEn.localizedStandardContains(pesquisa))
         }
     }
 
@@ -85,6 +87,7 @@ private struct NovoExercicioView: View {
     @State private var nome: String
     @State private var musculo: String
     @State private var equipamento = Catalogo.equipamentos[0]
+    @State private var tipo = ExerciseKind.weightReps
 
     init(nomeInicial: String, musculoInicial: String?, aoCriar: @escaping (Exercise) -> Void) {
         self.aoCriar = aoCriar
@@ -104,6 +107,9 @@ private struct NovoExercicioView: View {
                 Picker("Equipamento", selection: $equipamento) {
                     ForEach(Catalogo.equipamentos, id: \.self) { Text($0) }
                 }
+                Picker("Registo", selection: $tipo) {
+                    ForEach(ExerciseKind.allCases) { Text($0.nome).tag($0) }
+                }
             }
             .navigationTitle("Novo exercício")
             .navigationBarTitleDisplayMode(.inline)
@@ -115,7 +121,7 @@ private struct NovoExercicioView: View {
                     Button("Guardar") {
                         let novo = Exercise(
                             name: nomeLimpo, muscleGroup: musculo,
-                            equipment: equipamento, isCustom: true
+                            equipment: equipamento, isCustom: true, kind: tipo
                         )
                         context.insert(novo)
                         dismiss()

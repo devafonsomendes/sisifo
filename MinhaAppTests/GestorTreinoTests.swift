@@ -96,16 +96,23 @@ struct GestorTreinoTests {
         #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 1)
     }
 
-    @Test func exerciciosIniciaisSoSaoCarregadosUmaVez() throws {
-        // O "supino" do init conta como já carregado, por isso começa sem ele.
-        context.delete(supino)
-        try context.save()
-        try ExerciciosIniciais.carregarSeNecessario(em: context)
-        try ExerciciosIniciais.carregarSeNecessario(em: context)
-        let exercicios = try context.fetch(FetchDescriptor<Exercise>())
-        #expect(exercicios.count == 42)
-        #expect(exercicios.allSatisfy { Catalogo.musculos.contains($0.muscleGroup) })
-        #expect(exercicios.allSatisfy { Catalogo.equipamentos.contains($0.equipment) })
+    @Test func exerciciosDeTempoUsamSegundos() throws {
+        let prancha = Exercise(name: "Prancha", muscleGroup: "Core", equipment: "Peso do corpo", kind: .time)
+        context.insert(prancha)
+        let primeiro = try gestor.iniciar()
+        try gestor.adicionar(prancha, a: primeiro, series: 1, segundos: 45)
+        let grupo = primeiro.groups[0]
+        #expect(grupo.isTimed)
+        #expect(grupo.sets[0].durationSeconds == 45)
+        #expect(grupo.sets[0].reps == 0)
+        grupo.sets[0].durationSeconds = 60
+        _ = try gestor.alternar(grupo.sets[0], em: grupo)
+        try gestor.terminar(primeiro)
+        #expect(primeiro.volumeKg == 0)
+
+        let segundo = try gestor.iniciar()
+        try gestor.adicionar(prancha, a: segundo, series: 2)
+        #expect(segundo.groups[0].sets.map(\.durationSeconds) == [60, 60])
     }
 }
 

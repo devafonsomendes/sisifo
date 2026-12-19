@@ -1,8 +1,12 @@
 import Foundation
 import SwiftData
 
-/// Versão 1 do modelo de dados. Quando o modelo mudar, cria-se uma EsquemaV2
-/// e acrescenta-se ao plano abaixo a forma de passar de uma para a outra.
+/// Versão 1 do modelo de dados.
+///
+/// Acrescentar campos com valor por defeito não precisa de mais nada: o SwiftData
+/// atualiza sozinho os dados já guardados. Só para mudanças que ele não adivinha
+/// (mudar o significado de um campo, por exemplo) é preciso criar uma EsquemaV2
+/// e um SchemaMigrationPlan que diga como passar de uma para a outra.
 enum EsquemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
     static var models: [any PersistentModel.Type] {
@@ -10,18 +14,10 @@ enum EsquemaV1: VersionedSchema {
     }
 }
 
-enum PlanoMigracao: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [EsquemaV1.self] }
-    static var stages: [MigrationStage] { [] }
-}
-
 enum BaseDeDados {
     @MainActor
     static func abrir() throws -> ModelContainer {
-        let container = try ModelContainer(
-            for: Schema(versionedSchema: EsquemaV1.self),
-            migrationPlan: PlanoMigracao.self
-        )
+        let container = try ModelContainer(for: Schema(versionedSchema: EsquemaV1.self))
         try ExerciciosIniciais.carregarSeNecessario(em: container.mainContext)
         return container
     }

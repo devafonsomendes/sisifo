@@ -11,14 +11,21 @@ struct GestorTreino {
         context.insert(treino)
         for item in rotina?.sortedItems ?? [] {
             guard let exercicio = item.exercise else { continue }
-            try adicionar(exercicio, a: treino, series: item.targetSets, repeticoes: item.targetReps)
+            try adicionar(
+                exercicio, a: treino,
+                series: item.targetSets, repeticoes: item.targetReps, segundos: item.targetSeconds
+            )
         }
         try guardar()
         return treino
     }
 
     /// Acrescenta um exercício, preenchido com os valores da última vez que o fizeste.
-    func adicionar(_ exercicio: Exercise, a treino: Workout, series: Int = 3, repeticoes: Int = 10) throws {
+    func adicionar(
+        _ exercicio: Exercise, a treino: Workout,
+        series: Int = 3, repeticoes: Int = 10, segundos: Int = 30
+    ) throws {
+        let porTempo = exercicio.kind == .time
         let anteriores = try ultimasSeries(de: exercicio)
         let posicao = (treino.groups.last?.id ?? -1) + 1
         for i in 0..<series {
@@ -27,7 +34,8 @@ struct GestorTreino {
             let serie = WorkoutSet(
                 exerciseOrder: posicao, order: i,
                 weightKg: anterior?.weightKg ?? 0,
-                reps: anterior?.reps ?? repeticoes,
+                reps: anterior?.reps ?? (porTempo ? 0 : repeticoes),
+                durationSeconds: anterior?.durationSeconds ?? (porTempo ? segundos : 0),
                 exercise: exercicio
             )
             context.insert(serie)
@@ -40,7 +48,7 @@ struct GestorTreino {
         guard let ultima = grupo.sets.last else { return }
         let serie = WorkoutSet(
             exerciseOrder: grupo.id, order: ultima.order + 1,
-            weightKg: ultima.weightKg, reps: ultima.reps,
+            weightKg: ultima.weightKg, reps: ultima.reps, durationSeconds: ultima.durationSeconds,
             exercise: ultima.exercise
         )
         context.insert(serie)

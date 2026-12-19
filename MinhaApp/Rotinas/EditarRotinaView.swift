@@ -64,7 +64,11 @@ private struct ItemRotinaLinha: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(item.exercise?.name ?? "Exercício apagado").font(.headline)
             Stepper("Séries: \(item.targetSets)", value: $item.targetSets, in: 1...10)
-            Stepper("Repetições: \(item.targetReps)", value: $item.targetReps, in: 1...50)
+            if item.exercise?.kind == .time {
+                Stepper("Segundos: \(item.targetSeconds)", value: $item.targetSeconds, in: 5...600, step: 5)
+            } else {
+                Stepper("Repetições: \(item.targetReps)", value: $item.targetReps, in: 1...50)
+            }
         }
     }
 }

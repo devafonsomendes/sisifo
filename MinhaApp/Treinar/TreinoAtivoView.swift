@@ -67,9 +67,12 @@ struct TreinoAtivoView: View {
     private var lista: some View {
         List {
             ForEach(treino.groups) { grupo in
-                Section(grupo.name) {
+                Section {
                     ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
-                        SerieLinha(numero: i + 1, serie: serie, unidade: unidade, foco: $campoAtivo) {
+                        SerieLinha(
+                            numero: i + 1, serie: serie, porTempo: grupo.isTimed,
+                            unidade: unidade, foco: $campoAtivo
+                        ) {
                             marcar(serie, em: grupo)
                         }
                     }
@@ -79,6 +82,8 @@ struct TreinoAtivoView: View {
                     Button("Adicionar série", systemImage: "plus") {
                         gestor.adicionarSerie(a: grupo, em: treino)
                     }
+                } header: {
+                    CabecalhoSeries(nome: grupo.name, unidade: unidade.rawValue, porTempo: grupo.isTimed)
                 }
             }
             Section {
@@ -145,6 +150,7 @@ private enum Campo: Hashable {
 private struct SerieLinha: View {
     let numero: Int
     @Bindable var serie: WorkoutSet
+    let porTempo: Bool
     let unidade: UnidadePeso
     var foco: FocusState<Campo?>.Binding
     let aoMarcar: () -> Void
@@ -153,7 +159,7 @@ private struct SerieLinha: View {
         HStack(spacing: 8) {
             Text("\(numero)")
                 .foregroundStyle(.secondary)
-                .frame(width: 20)
+                .frame(width: Tema.colunaNumero)
             CampoNumero(
                 nome: "Peso da série \(numero)",
                 valor: Binding(
@@ -162,26 +168,25 @@ private struct SerieLinha: View {
                 ),
                 decimais: true, id: .peso(serie.persistentModelID), foco: foco
             )
-            Text(unidade.rawValue).foregroundStyle(.secondary)
-            Text("×").foregroundStyle(.secondary)
             CampoNumero(
-                nome: "Repetições da série \(numero)",
-                valor: Binding(get: { Double(serie.reps) }, set: { serie.reps = Int($0) }),
+                nome: "\(porTempo ? "Segundos" : "Repetições") da série \(numero)",
+                valor: porTempo
+                    ? Binding(get: { Double(serie.durationSeconds) }, set: { serie.durationSeconds = Int($0) })
+                    : Binding(get: { Double(serie.reps) }, set: { serie.reps = Int($0) }),
                 decimais: false, id: .repeticoes(serie.persistentModelID), foco: foco
             )
-            Text("reps").foregroundStyle(.secondary)
             Button(action: aoMarcar) {
                 Image(systemName: serie.isDone ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 32))
-                    .foregroundStyle(serie.isDone ? Color.green : Color.secondary)
-                    .frame(width: 52, height: 52)
+                    .foregroundStyle(serie.isDone ? Tema.feito : Color.secondary)
+                    .frame(width: Tema.alvoMarcar, height: Tema.alvoMarcar)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(serie.isDone ? "Desmarcar série \(numero)" : "Marcar série \(numero) como feita")
             .sensoryFeedback(.success, trigger: serie.isDone) { _, feita in feita }
         }
-        .listRowBackground(serie.isDone ? Color.green.opacity(0.12) : nil)
+        .listRowBackground(serie.isDone ? Tema.feito.opacity(0.15) : nil)
     }
 }
 
@@ -198,12 +203,12 @@ private struct CampoNumero: View {
     @State private var valorAntes = 0.0
 
     var body: some View {
-        TextField("0", text: $texto)
+        TextField("—", text: $texto)
             .keyboardType(decimais ? .decimalPad : .numberPad)
             .multilineTextAlignment(.center)
-            .font(.title3.monospacedDigit())
+            .font(.numeroSerie)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+            .background(Tema.fundoCampo, in: RoundedRectangle(cornerRadius: Tema.raioCampo))
             .focused(foco, equals: id)
             .accessibilityLabel(nome)
             .onAppear { texto = formatado }
@@ -226,8 +231,9 @@ private struct CampoNumero: View {
 
     private var editando: Bool { foco.wrappedValue == id }
 
+    /// Zero aparece como campo vazio ("—"), para não parecer um valor registado.
     private var formatado: String {
-        valor.formatted(.number.precision(.fractionLength(0...(decimais ? 2 : 0))).grouping(.never))
+        valor == 0 ? "" : valor.formatted(.number.precision(.fractionLength(0...(decimais ? 2 : 0))).grouping(.never))
     }
 
     private static func ler(_ texto: String) -> Double {
@@ -251,7 +257,7 @@ private struct DescansoBarra: View {
             } else {
                 Label {
                     Text(timerInterval: min(Date.now, fim)...fim, countsDown: true)
-                        .font(.title2.monospacedDigit().bold())
+                        .font(.cronometro)
                 } icon: {
                     Image(systemName: "timer")
                 }

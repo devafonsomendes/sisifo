@@ -20,17 +20,44 @@ final class Exercise {
     var equipment: String = ""
     var isCustom: Bool = false
 
+    /// Identificador estável do catálogo (ex.: "supino-plano-barra"). Vazio nos
+    /// exercícios personalizados. Não é `@Attribute(.unique)` porque o CloudKit
+    /// não o permite; o seed loader é que evita duplicados.
+    var seedID: String = ""
+    /// Nome em inglês, útil para pesquisar ("bench" encontra o supino).
+    var nameEn: String = ""
+    /// Músculos secundários separados por vírgulas ("Tríceps,Ombros").
+    /// Texto e não [String] para não depender de como o SwiftData/CloudKit
+    /// guardam arrays. Lê e escreve através de `secondaryMuscles`.
+    var secondaryMusclesRaw: String = ""
+    /// Ver ExerciseKind. Lê e escreve através de `kind`.
+    var kindRaw: String = ExerciseKind.weightReps.rawValue
+
     // Inversas, exigidas pelo CloudKit. Não as usamos diretamente nos ecrãs.
     @Relationship(deleteRule: .nullify, inverse: \RoutineItem.exercise)
     var routineItems: [RoutineItem]? = []
     @Relationship(deleteRule: .nullify, inverse: \WorkoutSet.exercise)
     var workoutSets: [WorkoutSet]? = []
 
-    init(name: String, muscleGroup: String, equipment: String, isCustom: Bool = false) {
+    init(
+        name: String, muscleGroup: String, equipment: String,
+        isCustom: Bool = false, kind: ExerciseKind = .weightReps
+    ) {
         self.name = name
         self.muscleGroup = muscleGroup
         self.equipment = equipment
         self.isCustom = isCustom
+        self.kindRaw = kind.rawValue
+    }
+
+    var kind: ExerciseKind {
+        get { ExerciseKind(rawValue: kindRaw) ?? .weightReps }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    var secondaryMuscles: [String] {
+        get { secondaryMusclesRaw.split(separator: ",").map(String.init) }
+        set { secondaryMusclesRaw = newValue.joined(separator: ",") }
     }
 }
 
@@ -58,6 +85,8 @@ final class RoutineItem {
     var order: Int = 0
     var targetSets: Int = 3
     var targetReps: Int = 10
+    /// Usado em vez de targetReps nos exercícios de tempo.
+    var targetSeconds: Int = 30
     var exercise: Exercise?
     var routine: Routine?
 
@@ -114,15 +143,21 @@ final class WorkoutSet {
     /// Sempre em kg. A conversão para lb só acontece ao mostrar.
     var weightKg: Double = 0
     var reps: Int = 0
+    /// Só nos exercícios de tempo (prancha...). Nesses, `reps` fica a 0.
+    var durationSeconds: Int = 0
     var isDone: Bool = false
     var exercise: Exercise?
     var workout: Workout?
 
-    init(exerciseOrder: Int, order: Int, weightKg: Double, reps: Int, exercise: Exercise?) {
+    init(
+        exerciseOrder: Int, order: Int, weightKg: Double,
+        reps: Int, durationSeconds: Int = 0, exercise: Exercise?
+    ) {
         self.exerciseOrder = exerciseOrder
         self.order = order
         self.weightKg = weightKg
         self.reps = reps
+        self.durationSeconds = durationSeconds
         self.exercise = exercise
     }
 }
@@ -135,4 +170,5 @@ struct ExerciseGroup: Identifiable {
 
     var exercise: Exercise? { sets.first?.exercise }
     var name: String { exercise?.name ?? "Exercício apagado" }
+    var isTimed: Bool { exercise?.kind == .time }
 }
