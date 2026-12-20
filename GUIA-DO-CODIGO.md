@@ -38,28 +38,48 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Dados/Peso.swift`** converte entre kg e lb. Os pesos ficam sempre guardados em kg e a conversão só acontece ao mostrar. Tem também `Preferencias`, os nomes de todas as definições guardadas com `@AppStorage`, para nunca haver duas grafias da mesma chave.
 
+**`Dados/Manutencao.swift`** acerta os dados de versões antigas em cada arranque. Quando acrescentas um campo, o SwiftData dá-lhe o valor por defeito (nil, vazio), mas há valores que só se calculam: um UUID diferente para cada rotina, a ligação de cada treino antigo à sua rotina (pelo nome, uma única vez), o nome do exercício copiado para cada série. Só mexe no que ainda está vazio, por isso correr duas vezes dá o mesmo que uma. É uma migração "à mão", mais simples do que um `SchemaMigrationPlan` quando os campos novos são opcionais.
+
+**`Dados/CopiaSeguranca.swift`** é a cópia de segurança em JSON. As structs `...JSON` seguem `Codable`: o Swift converte-as de e para JSON sozinho. Exportar lê a base de dados e cria um `Ficheiro`; importar faz o contrário, mas salta tudo o que já existe (compara os `uuid`), por isso repor a mesma cópia duas vezes não duplica nada. Um exercício do catálogo é identificado pelo `id` do JSON; um teu pelo nome. Se o `save()` falhar, `rollback()` desfaz tudo: ou entra a cópia inteira, ou nada.
+
 **`Dados/ExportarCSV.swift`** transforma os treinos em texto CSV, uma linha por série feita. É uma função pura: recebe treinos e devolve texto, sem tocar em ecrãs nem em ficheiros, e por isso testa-se numa linha. Os textos com vírgulas ou aspas vão entre aspas, como manda o formato.
 
 ## Treinar
 
-**`Treinar/GestorTreino.swift`** tem as regras: iniciar, preencher, marcar, terminar. Não sabe nada de ecrãs, e é por isso que dá para testar. É o ficheiro mais importante para perceberes bem. Repara em `ultimasSeries(de:)`: "o que fiz da última vez" é uma consulta, não um campo guardado, para nunca haver dois valores a discordar. Percorre os treinos do mais recente para o mais antigo, O(n) no número de treinos, o que chega bem para anos de uso pessoal.
+**`Treinar/GestorTreino.swift`** tem as regras: iniciar, preencher, marcar, terminar. Não sabe nada de ecrãs, e é por isso que dá para testar. É o ficheiro mais importante para perceberes bem. Repara em `ultimasSeries(de:)`: "o que fiz da última vez" é uma consulta, não um campo guardado, para nunca haver dois valores a discordar. Pede à base de dados só as séries feitas desse exercício (`#Predicate`), em vez de carregar todos os treinos. As séries de aquecimento ficam de fora, para não estragarem o pré-preenchimento. A regra de progressão (`Progressao`, `deveSubir`) é simples: se da última vez todas as séries chegaram às repetições alvo da rotina, o peso sobe o incremento das Definições e a série guarda quanto subiu (`progressionKg`), para o ecrã o mostrar. `mover`, `trocar` e `remover` mexem num exercício inteiro durante o treino: como as séries de um exercício partilham o `exerciseOrder`, mover é trocar esse número entre dois grupos. Todas as alterações acabam em `guardar()`, que chama `save()`.
 
-**`Treinar/TreinarView.swift`** é o ecrã inicial. Sugere a rotina feita há mais tempo e mostra a semana, três números do mês e os três últimos treinos. Nada disto é guardado: é tudo calculado a partir dos treinos que o `@Query` devolve. A ligação entre treino e rotina faz-se pelo nome, por isso mudar o nome a uma rotina faz a app esquecer quando a fizeste pela última vez. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada. Daqui abrem-se dois ecrãs diferentes para o mesmo tipo (`Workout`): o treino a decorrer e o detalhe de um treino antigo. Uma `NavigationStack` só aceita um destino por tipo, por isso o treino antigo vai embrulhado numa struct, `TreinoAntigo`, e o caminho passa a ser um `NavigationPath`, que aceita tipos misturados.
+**`Treinar/AvisoDescanso.swift`** agenda a notificação de fim de descanso. Um temporizador dentro da app para quando o iPhone bloqueia; uma notificação local é entregue pelo iOS à hora marcada, com a app suspensa. O identificador é sempre o mesmo, por isso agendar outra substitui a anterior (+30 s, série seguinte).
+
+**`Treinar/AtividadeTreino.swift`** inicia, atualiza e termina a Live Activity. Os dados que ela mostra estão em `Partilhado/DescansoAtividade.swift`, um ficheiro que pertence a dois alvos: a app e a extensão `SisifoWidgets`, que é quem desenha a atividade (corre noutro processo, sem acesso à base de dados). `Text(timerInterval:)` faz a contagem decrescente sozinho, sem a app acordar.
+
+**`Treinar/Atalhos.swift`** é o atalho "Começar treino" (App Intents), para a Siri, o Spotlight e o botão de Ação. A ação corre antes de a app estar pronta, por isso só deixa um pedido em `UserDefaults`, e o `TreinarView` vê-o e começa a próxima rotina.
+
+**`Treinar/TreinarView.swift`** é o ecrã inicial. Sugere a rotina feita há mais tempo e mostra a semana, três números do mês e os três últimos treinos. Nada disto é guardado: é tudo calculado a partir dos treinos que o `@Query` devolve. A ligação entre treino e rotina faz-se pelo `uuid` da rotina (`routineID`), por isso mudar-lhe o nome não a "esquece". Só carrega os últimos 400 treinos (`fetchLimit`), que chegam para todas as contas do ecrã. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada. Daqui abrem-se dois ecrãs diferentes para o mesmo tipo (`Workout`): o treino a decorrer e o detalhe de um treino antigo. Uma `NavigationStack` só aceita um destino por tipo, por isso o treino antigo vai embrulhado numa struct, `TreinoAntigo`, e o caminho passa a ser um `NavigationPath`, que aceita tipos misturados.
 
 **`Treinar/TreinoAtivoView.swift`** é o ecrã principal. Quatro decisões para reparares:
 
 1. `CampoNumero` converte o texto a cada tecla. O `TextField` numérico da Apple só atualiza o valor quando o teclado fecha, e tocar logo em ✓ podia registar o peso antigo.
-2. `DescansoBarra` guarda a hora a que o descanso acaba, não os segundos que faltam. Assim a contagem continua certa se saíres da app.
+2. O fim do descanso fica guardado no próprio treino (`restEndsAt`), como uma hora e não como segundos que faltam. Assim a contagem continua certa se saíres da app ou ela fechar, e a notificação, a Live Activity e a barra dizem todas a mesma hora.
 3. Ao terminar ou descartar, os dados só mudam em `onDisappear`, depois de o ecrã fechar. Apagar objetos que ainda estão a ser desenhados pode fazer a app ir abaixo.
 4. `Campo` dá a cada campo um valor só seu para o foco do teclado. Com um `Bool` partilhado por todos, o teclado nem chegava a abrir.
 
+O menu ⋯ de cada exercício tem ver recordes, mover, trocar, remover e a calculadora de discos. Um toque longo no número da série passa-a a aquecimento ("A").
+
 **`Treinar/EscolherExercicioView.swift`** é a pesquisa de exercícios. Recebe uma função, `aoEscolher`, e por isso serve tanto para as rotinas como para o treino.
+
+## Exercício
+
+**`Exercicio/ExercicioView.swift`** é o ecrã de um exercício: recordes, gráfico (Swift Charts, `LineMark` e `PointMark`), histórico, notas e descanso próprio. Nos exercícios criados por ti, também editas o nome e apagas. Apagar não estraga o histórico: cada série guarda uma cópia do nome (`exerciseName`). Abre pelo menu ⋯ no treino, por "Recordes" no detalhe de um treino, ou deslizando para a direita na lista de exercícios.
+
+**`Exercicio/Recordes.swift`** faz as contas: 1RM estimado pela fórmula de Epley (peso × (1 + reps/30), só até 12 repetições, onde ainda é razoável), peso máximo, melhor série e evolução por treino. São funções puras, sem base de dados, por isso testam-se com números.
+
+**`Exercicio/Discos.swift`** é a calculadora de discos, com um algoritmo guloso: põe sempre o maior disco que ainda cabe. Com os discos normais de um ginásio, isso dá o menor número de discos. **`CalculadoraDiscosView.swift`** desenha-os.
 
 ## Rotinas e Histórico
 
-**`Rotinas/RotinasView.swift`** lista, cria e apaga. **`Rotinas/EditarRotinaView.swift`** edita. Depois de mover ou apagar, `renumerar` volta a escrever os `order` de 0 em diante.
+**`Rotinas/RotinasView.swift`** lista, cria e apaga (com confirmação). **`Rotinas/EditarRotinaView.swift`** edita. Depois de mover ou apagar, `renumerar` volta a escrever os `order` de 0 em diante.
 
-**`Historico/HistoricoView.swift`** agrupa os treinos por mês com `Dictionary(grouping:)` e mostra o detalhe de cada um. `LinhaTreino` é a linha de cada treino, usada também no ecrã inicial.
+**`Historico/HistoricoView.swift`** agrupa os treinos por mês com `Dictionary(grouping:)` e mostra o detalhe de cada um. Com Editar, corriges a data, os pesos, as repetições e o aquecimento de um treino terminado. Apagar um treino pede sempre confirmação (`confirmarApagarTreino`), porque não tem volta. `LinhaTreino` é a linha de cada treino, usada também no ecrã inicial.
 
 ## Arranque
 
@@ -67,7 +87,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Abertura/AberturaView.swift`** é esse ecrã: o logo e uma barra que enche em 0,55 s. Não atrasa nada, porque os separadores carregam por baixo ao mesmo tempo. Antes dele, o iOS mostra o ecrã de arranque, definido em `Sisifo-Info.plist` (a cor `FundoAbertura` e a imagem `Logo`); a abertura desenha o mesmo logo no mesmo sítio. O logo é só o desenho do Sorriso, sem o quadrado do ícone, com uma versão preta para o modo claro e uma branca para o escuro, e a passagem não se vê. Com "Reduzir movimento" ligado no iPhone, a barra não anda. Se mudares o logo e o simulador continuar a mostrar o antigo ao abrir, é a cache do ecrã de arranque: o iOS guarda uma fotografia dele.
 
-**`Definicoes/DefinicoesView.swift`** é uma `Form`, o componente da Apple para ecrãs de definições. Cada controlo está ligado a um `@AppStorage`, por isso mudar um valor guarda-o logo e atualiza os outros ecrãs que o leem. O botão de exportar usa `ShareLink` com `FicheiroCSV`, que segue o protocolo `Transferable`: o ficheiro só é escrito quando escolhes para onde o mandar.
+**`Definicoes/DefinicoesView.swift`** é uma `Form`, o componente da Apple para ecrãs de definições. Cada controlo está ligado a um `@AppStorage`, por isso mudar um valor guarda-o logo e atualiza os outros ecrãs que o leem. Os botões de exportar usam `ShareLink` com `FicheiroJSON` e `FicheiroCSV`, que seguem o protocolo `Transferable` e recebem uma função em vez do texto: o ficheiro só é gerado quando escolhes para onde o mandar, e não cada vez que o ecrã se desenha. Repor uma cópia usa `.fileImporter`, que abre o Ficheiros.
 
 ## Aspeto
 
@@ -81,7 +101,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 ## Testes
 
-**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo, a pesquisa por sinónimos e confirma que todos os exercícios têm pictograma. **`SisifoTests/ExportarCSVTests.swift`** confirma que o CSV só leva as séries feitas e respeita as regras do formato. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
+**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo, a pesquisa por sinónimos e confirma que todos os exercícios têm pictograma. **`SisifoTests/MelhoriasTests.swift`** testa a progressão, o aquecimento, mexer em exercícios a meio, a migração dos dados antigos, a cópia de segurança e as contas do 1RM e dos discos. **`SisifoTests/ExportarCSVTests.swift`** confirma que o CSV só leva as séries feitas e respeita as regras do formato. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
 
 ## Para praticares
 

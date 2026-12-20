@@ -31,16 +31,23 @@ It is also how I am learning native iOS development, so the code favours clarity
 ## Features
 
 - **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
+- **Double progression.** If you hit the target reps on every set last time, the weight comes pre-filled one step higher (2.5 kg by default, configurable or off).
+- **Warm-up sets** (long-press the set number). They don't count towards volume, records or the next pre-fill.
+- **Rest that works with the phone locked.** A local notification fires when the rest ends, and a Live Activity shows the countdown and the next set on the Lock Screen and in the Dynamic Island. Each exercise can have its own rest length.
+- **Per-exercise screen** with personal records, an estimated 1RM (Epley), a Swift Charts progress chart, recent history and your own notes ("bench on 4"), which also show during the workout.
+- **Change the workout on the fly**: move, swap or remove a whole exercise. A plate calculator for barbell exercises.
 - **189 built-in exercises**, including cardio machines, searchable in Portuguese or English or by gym slang ("fly na máquina", "t-bar", "mesa flexora"), filtered by muscle group, plus your own. Each built-in one has its own vector pictogram.
 - **Today at a glance.** The home screen suggests the routine you have not done for the longest, with your week, workouts and volume this month, streak and your last three workouts.
 - **Routines** with ordering, target sets and reps.
 - **Timed sets** for exercises such as planks, logged in seconds instead of reps.
 - **Crash-proof workouts.** An active workout lives in the database from the first second, so closing the app mid-session loses nothing.
 - **Rest timer** that stays correct in the background (it stores the end time, not the seconds left).
-- **History** by month, with duration and total volume.
+- **History** by month, with duration and total volume. Finished workouts can be edited (weights, reps, date) and deleting one asks first.
 - **kg or lb**, stored internally in kg.
 - **Settings** for units, rest length, auto-starting the rest timer, haptics, light/dark appearance and the opening animation.
-- **CSV export** of every logged set, to keep a backup or analyse in a spreadsheet.
+- **JSON backup and restore.** One file with workouts, routines, your exercises and notes. Restoring merges without duplicates (everything has a UUID), so it is safe to import twice. Plus a **CSV export** for spreadsheets.
+- **"Start workout" shortcut** for Siri, Spotlight and the Action button (App Intents).
+- **Your own exercises** can be renamed, recategorised or deleted; history keeps a copy of the name.
 - **Quick opening screen.** The logo and a thin bar that fills in about half a second, drawn over the system launch screen so the handover does not show.
 
 ## Tech stack
@@ -50,6 +57,7 @@ It is also how I am learning native iOS development, so the code favours clarity
 | Language | Swift (Swift 5 language mode) |
 | UI | SwiftUI (`NavigationStack`, `List`, `TabView`, `.searchable`, `.sensoryFeedback`) |
 | Persistence | SwiftData, schema kept CloudKit-compatible |
+| System | ActivityKit + WidgetKit (Live Activity), UserNotifications, App Intents, Swift Charts |
 | Tests | Swift Testing, in-memory `ModelContainer` |
 | Dependencies | None |
 | Target | iPhone, iOS 17+ |
@@ -62,11 +70,14 @@ Sisifo/
 ├── Treinar/      Start screen, active workout, exercise picker, GestorTreino (rules)
 ├── Rotinas/      Routine list and editor
 ├── Historico/    History and workout detail
+├── Exercicio/    Per-exercise screen, records and 1RM, plate calculator
 ├── Definicoes/   Settings, appearance
 ├── Abertura/     Opening screen
 ├── Tema.swift    Design system: colours, sizes, fonts, shared views
 ├── Pictogramas   Vector pictograms, one per exercise id
 └── ContentView   Three tabs
+Partilhado/       Live Activity data, shared by the app and the extension
+SisifoWidgets/    Widget extension that draws the Live Activity
 SisifoTests/      Rules, seed data and schema tests
 ferramentas/      Python generator for the pictograms
 ```
@@ -84,12 +95,13 @@ Key decisions:
 - **The plan is separate from what happened.** `Routine` and `Workout` are not linked: a workout copies what it needs from the routine. Editing or deleting a routine never rewrites history.
 - **Rules live outside the views.** `GestorTreino` owns start, pre-fill, mark and finish. It knows nothing about SwiftUI, which is what makes it testable.
 - **"Last time" is a query, not a stored field.** There is never a second copy of the data that can disagree with the first.
+- **Old data is fixed on launch, idempotently.** New fields (routine and workout UUIDs, the exercise name copied into each set) are filled in by `Manutencao` every launch, touching only what is still empty. Workouts from before v0.4 are linked to their routine by name, once.
 - **Explicit `order` fields.** SwiftData relationships do not preserve array order, so every ordered list is sorted by an `order` property.
 - **CloudKit-ready from day one.** Optional relationships and default values everywhere, enforced by a test, so turning on iCloud sync later is not a data migration.
 
 ## Tests
 
-19 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
+31 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, double progression, warm-ups staying out of volume and pre-fill, moving, swapping and removing exercises mid-workout, the migration of old data, backup round-trips without duplicates, 1RM and plate maths, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
 
 ## Getting started
 
@@ -113,10 +125,12 @@ To install on your own iPhone with a free Apple ID, see [INSTALAR.md](INSTALAR.m
 ## Roadmap
 
 - [x] Exercises, routines, active workout with pre-filled sets, history
-- [ ] Per-exercise progression rule ("add 2.5 kg when all sets hit 12 reps")
-- [ ] Charts and personal records (Swift Charts)
-- [x] CSV export
-- [ ] Rest timer Live Activity and a next-workout widget
+- [x] Double progression (optional)
+- [x] Charts and personal records (Swift Charts)
+- [x] CSV export and JSON backup with restore
+- [x] Rest timer Live Activity and a "Start workout" shortcut
+- [ ] Mark a set from the Live Activity
+- [ ] English localisation
 - [ ] iCloud sync
 
 ## License
