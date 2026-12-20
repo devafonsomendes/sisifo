@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+import UIKit
 @testable import Sisifo
 
 /// Testes ao catálogo de exercícios e ao seed loader.
@@ -34,6 +35,13 @@ struct ExerciciosIniciaisTests {
             for sec in item.secondaryMuscles ?? [] {
                 #expect(Catalogo.musculos.contains(sec) && sec != item.muscleGroup, "\(item.name)")
             }
+        }
+    }
+
+    /// O pictograma liga-se ao exercício pelo nome da imagem: um id mal escrito só se via no ecrã.
+    @Test func todosOsExerciciosTemPictograma() throws {
+        for id in try ExerciciosIniciais.lerCatalogo().compactMap(\.id) {
+            #expect(UIImage(named: id) != nil, "\(id)")
         }
     }
 
