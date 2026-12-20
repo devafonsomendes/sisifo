@@ -7,6 +7,7 @@ struct HistoricoView: View {
     @Query(filter: #Predicate<Workout> { $0.endedAt != nil }, sort: \Workout.startedAt, order: .reverse)
     private var treinos: [Workout]
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
+    @State private var aApagar: Workout?
 
     /// Treinos agrupados pelo primeiro dia do mês em que aconteceram.
     private var meses: [(mes: Date, treinos: [Workout])] {
@@ -26,7 +27,7 @@ struct HistoricoView: View {
                         ForEach(grupo.treinos) { treino in
                             NavigationLink(value: treino) { LinhaTreino(treino: treino, unidade: unidade) }
                                 .swipeActions(allowsFullSwipe: false) {
-                                    Button("Apagar", role: .destructive) { context.delete(treino) }
+                                    Button("Apagar", role: .destructive) { aApagar = treino }
                                 }
                                 .listRowBackground(Color.clear)
                                 .listRowSeparatorTint(Tema.linha)
@@ -49,6 +50,7 @@ struct HistoricoView: View {
             .fundoSobrio()
             .navigationTitle("Histórico")
             .navigationDestination(for: Workout.self) { DetalheTreinoView(treino: $0) }
+            .confirmarApagarTreino($aApagar)
         }
     }
 
@@ -83,31 +85,102 @@ struct LinhaTreino: View {
     }
 }
 
-/// Todas as séries feitas num treino.
+extension View {
+    /// Pergunta antes de apagar um treino do histórico. Apagar não tem volta.
+    func confirmarApagarTreino(_ treino: Binding<Workout?>, depois: @escaping () -> Void = {}) -> some View {
+        modifier(ConfirmarApagarTreino(treino: treino, depois: depois))
+    }
+}
+
+private struct ConfirmarApagarTreino: ViewModifier {
+    @Binding var treino: Workout?
+    let depois: () -> Void
+    @Environment(\.modelContext) private var context
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "Apagar este treino?",
+            isPresented: Binding(get: { treino != nil }, set: { if !$0 { treino = nil } }),
+            titleVisibility: .visible, presenting: treino
+        ) { t in
+            Button("Apagar treino", role: .destructive) {
+                context.delete(t)
+                try? context.save()
+                depois()
+            }
+        } message: { t in
+            Text("\(t.title), \(t.startedAt.formatted(date: .abbreviated, time: .omitted)). Os recordes deste treino também desaparecem, e não há forma de o recuperar.")
+        }
+    }
+}
+
+/// Todas as séries feitas num treino. Com Editar, corriges pesos, repetições e a data.
 struct DetalheTreinoView: View {
-    let treino: Workout
+    @Bindable var treino: Workout
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
+    @State private var aEditar = false
+    @State private var aApagar: Workout?
+    @State private var aVer: Exercise?
 
     var body: some View {
         List {
             Section {
-                LabeledContent("Data", value: treino.startedAt.formatted(date: .long, time: .shortened))
+                if aEditar {
+                    DatePicker("Início", selection: $treino.startedAt)
+                } else {
+                    LabeledContent("Data", value: treino.startedAt.formatted(date: .long, time: .shortened))
+                }
                 if let fim = treino.endedAt {
                     LabeledContent("Duração", value: duracao(ate: fim))
                 }
                 LabeledContent("Volume", value: unidade.volume(treino.volumeKg))
             }
             ForEach(treino.groups) { grupo in
-                Section(grupo.name) {
+                Section {
+                    let numeros = TreinoAtivoView.numeros(grupo.sets)
                     ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
-                        LabeledContent("Série \(i + 1)", value: descricao(serie, porTempo: grupo.isTimed))
+                        if aEditar {
+                            SerieEditavel(serie: serie, rotulo: numeros[i], porTempo: grupo.isTimed, unidade: unidade)
+                        } else {
+                            LabeledContent(serie.isWarmup ? "Aquecimento" : "Série \(numeros[i])",
+                                           value: descricao(serie, porTempo: grupo.isTimed))
+                        }
                     }
+                    .onDelete { indices in
+                        for i in indices { context.delete(grupo.sets[i]) }
+                    }
+                    .deleteDisabled(!aEditar)
+                } header: {
+                    HStack {
+                        Text(grupo.name)
+                        Spacer()
+                        if let ex = grupo.exercise, !aEditar {
+                            Button("Recordes") { aVer = ex }.font(.caption.weight(.semibold)).textCase(nil)
+                        }
+                    }
+                }
+            }
+            if aEditar {
+                Section {
+                    Button("Apagar treino", role: .destructive) { aApagar = treino }
                 }
             }
         }
         .fundoSobrio()
+        .tint(Color.accentColor)
         .navigationTitle(treino.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button(aEditar ? "OK" : "Editar") {
+                if aEditar { try? context.save() }
+                withAnimation { aEditar.toggle() }
+            }
+        }
+        .sheet(item: $aVer) { ex in NavigationStack { ExercicioView(exercicio: ex) } }
+        .confirmarApagarTreino($aApagar) { dismiss() }
+        .onDisappear { if context.hasChanges { try? context.save() } }
     }
 
     /// Ex.: "60 kg × 10", "12 reps" ou "45 s". O peso só aparece se existir.
@@ -120,5 +193,39 @@ struct DetalheTreinoView: View {
     private func duracao(ate fim: Date) -> String {
         Duration.seconds(fim.timeIntervalSince(treino.startedAt))
             .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}
+
+/// Uma série de um treino antigo, com peso e repetições editáveis.
+private struct SerieEditavel: View {
+    @Bindable var serie: WorkoutSet
+    let rotulo: String
+    let porTempo: Bool
+    let unidade: UnidadePeso
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(serie.isWarmup ? "A" : rotulo)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Tema.texto2)
+                .frame(width: 24)
+            TextField("Peso", value: Binding(get: { unidade.deKg(serie.weightKg) }, set: { serie.weightKg = unidade.paraKg($0) }),
+                      format: .number.precision(.fractionLength(0...2)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+            Text(unidade.rawValue).foregroundStyle(Tema.texto2)
+            Text("×").foregroundStyle(Tema.texto2)
+            if porTempo {
+                TextField("s", value: $serie.durationSeconds, format: .number).keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                Text("s").foregroundStyle(Tema.texto2)
+            } else {
+                TextField("reps", value: $serie.reps, format: .number).keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+            }
+            Toggle("Aquecimento", isOn: $serie.isWarmup).labelsHidden().toggleStyle(.button)
+                .font(.caption)
+        }
+        .font(.body.monospacedDigit())
     }
 }

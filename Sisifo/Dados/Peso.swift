@@ -33,5 +33,9 @@ enum Preferencias {
     static let vibrar = "vibrarFimDescanso"
     static let aparencia = "aparencia"
     static let abertura = "mostrarAbertura"
+    static let ecraLigado = "ecraLigadoNoTreino"
+    static let progressao = "progressaoAtiva"
+    static let incremento = "incrementoKg"
+    static let barraKg = "pesoBarraKg"
 }
 

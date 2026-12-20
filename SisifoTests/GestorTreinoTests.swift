@@ -17,7 +17,7 @@ struct GestorTreinoTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         context = container.mainContext
-        gestor = GestorTreino(context: context)
+        gestor = GestorTreino(context: context, progressao: .desligada)
         context.insert(supino)
     }
 

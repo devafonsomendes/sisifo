@@ -14,10 +14,13 @@ struct TreinoAtivoView: View {
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
     @AppStorage(Preferencias.descanso) private var descanso = 90
     @AppStorage(Preferencias.descansoAutomatico) private var descansoAutomatico = true
+    @AppStorage(Preferencias.ecraLigado) private var ecraLigado = true
 
     @State private var aEscolher = false
     @State private var aConfirmar = false
-    @State private var fimDescanso: Date?
+    @State private var aTrocar: ExerciseGroup?
+    @State private var aRemover: ExerciseGroup?
+    @State private var aVer: Exercise?
     @State private var saida: Saida?
     @State private var erro: String?
     @FocusState private var campoAtivo: Campo?
@@ -71,9 +74,27 @@ struct TreinoAtivoView: View {
                 tentar { try gestor.adicionar(exercicio, a: treino) }
             }
         }
+        .sheet(item: $aTrocar) { grupo in
+            EscolherExercicioView { novo in
+                tentar { try gestor.trocar(grupo, por: novo, em: treino) }
+            }
+        }
+        .sheet(item: $aVer) { exercicio in
+            NavigationStack { ExercicioView(exercicio: exercicio) }
+        }
+        .confirmationDialog(
+            "Remover \(aRemover?.name ?? "")?", isPresented: Binding(get: { aRemover != nil }, set: { if !$0 { aRemover = nil } }),
+            titleVisibility: .visible, presenting: aRemover
+        ) { grupo in
+            Button("Remover do treino", role: .destructive) { tentar { try gestor.remover(grupo) } }
+        } message: { grupo in
+            Text(grupo.sets.contains(where: \.isDone)
+                 ? "As séries que já marcaste neste exercício também saem."
+                 : "Sai deste treino; a rotina não muda.")
+        }
         .alertaErro($erro)
-        // O ecrã do iPhone não se apaga enquanto este ecrã está aberto.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        // Com a opção ligada (Definições), o ecrã não se apaga durante o treino.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = ecraLigado }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             concluirSaida()
@@ -88,24 +109,30 @@ struct TreinoAtivoView: View {
                 Section {
                     CabecalhoExercicio(
                         grupo: grupo, posicao: posicao + 1, total: grupos.count,
-                        unidade: unidade.rawValue
-                    )
+                        unidade: unidade
+                    ) {
+                        menuExercicio(grupo, posicao: posicao, total: grupos.count)
+                    }
                     .linhaSobria(topo: posicao == 0 ? 8 : 28)
+                    let numeros = Self.numeros(grupo.sets)
                     ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
                         SerieLinha(
-                            numero: i + 1, serie: serie, porTempo: grupo.isTimed,
+                            numero: numeros[i], serie: serie, porTempo: grupo.isTimed,
                             atual: serie.persistentModelID == atual,
                             unidade: unidade, foco: $campoAtivo
                         ) {
                             marcar(serie, em: grupo)
+                        } aoAlternarAquecimento: {
+                            tentar { try gestor.alternarAquecimento(serie) }
                         }
                         .linhaSobria()
                     }
                     .onDelete { indices in
-                        for i in indices { context.delete(grupo.sets[i]) }
+                        let series = indices.map { grupo.sets[$0] }
+                        tentar { for s in series { try gestor.apagar(s) } }
                     }
                     Button("Adicionar série", systemImage: "plus") {
-                        gestor.adicionarSerie(a: grupo, em: treino)
+                        tentar { try gestor.adicionarSerie(a: grupo, em: treino) }
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
@@ -126,8 +153,8 @@ struct TreinoAtivoView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             // Com o teclado aberto, a cápsula ficava por baixo do botão OK. A contagem continua.
-            if let fim = fimDescanso, campoAtivo == nil {
-                DescansoBarra(fim: fim) { fimDescanso = nil } mais: { fimDescanso = fim.addingTimeInterval(30) }
+            if let fim = treino.restEndsAt, campoAtivo == nil {
+                DescansoBarra(fim: fim) { mudarDescanso(nil) } mais: { mudarDescanso(fim.addingTimeInterval(30)) }
                     .id(fim)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
@@ -153,8 +180,53 @@ struct TreinoAtivoView: View {
         campoAtivo = nil
         tentar {
             let feita = try gestor.alternar(serie, em: grupo)
-            fimDescanso = feita && descansoAutomatico ? Date.now.addingTimeInterval(Double(descanso)) : nil
+            // Descanso do exercício, se tiver um; senão o das Definições.
+            let segundos = (grupo.exercise?.restSeconds ?? 0) > 0 ? grupo.exercise!.restSeconds : descanso
+            mudarDescanso(feita && descansoAutomatico ? Date.now.addingTimeInterval(Double(segundos)) : nil)
         }
+    }
+
+    /// Muda o fim do descanso no treino (fica guardado) e na notificação.
+    private func mudarDescanso(_ fim: Date?) {
+        treino.restEndsAt = fim
+        try? context.save()
+        if let fim {
+            AvisoDescanso.agendar(fim: fim, proximo: proximaSerie)
+        } else {
+            AvisoDescanso.cancelar()
+        }
+    }
+
+    /// "Supino plano com barra, 62,5 kg × 8", para a notificação.
+    private var proximaSerie: String? {
+        guard let id = serieAtual,
+              let serie = treino.allSets.first(where: { $0.persistentModelID == id }) else { return nil }
+        let nome = serie.exercise?.name ?? serie.exerciseName
+        if serie.exercise?.kind == .time { return "\(nome), \(serie.durationSeconds) s" }
+        return serie.weightKg > 0 ? "\(nome), \(unidade.texto(serie.weightKg)) × \(serie.reps)" : "\(nome), \(serie.reps) reps"
+    }
+
+    /// Número que aparece em cada série: "A" no aquecimento, e as outras contam-se sem ele.
+    static func numeros(_ series: [WorkoutSet]) -> [String] {
+        var n = 0
+        return series.map { s in
+            if s.isWarmup { return "A" }
+            n += 1
+            return "\(n)"
+        }
+    }
+
+    @ViewBuilder
+    private func menuExercicio(_ grupo: ExerciseGroup, posicao: Int, total: Int) -> some View {
+        if let exercicio = grupo.exercise {
+            Button("Ver exercício e recordes", systemImage: "chart.line.uptrend.xyaxis") { aVer = exercicio }
+        }
+        Button("Mover para cima", systemImage: "arrow.up") { tentar { try gestor.mover(grupo, por: -1, em: treino) } }
+            .disabled(posicao == 0)
+        Button("Mover para baixo", systemImage: "arrow.down") { tentar { try gestor.mover(grupo, por: 1, em: treino) } }
+            .disabled(posicao == total - 1)
+        Button("Trocar exercício", systemImage: "arrow.left.arrow.right") { aTrocar = grupo }
+        Button("Remover do treino", systemImage: "trash", role: .destructive) { aRemover = grupo }
     }
 
     private func tentar(_ acao: () throws -> Void) {
@@ -171,8 +243,12 @@ struct TreinoAtivoView: View {
     private func concluirSaida() {
         do {
             switch saida {
-            case .terminar: try gestor.terminar(treino)
-            case .descartar: try gestor.descartar(treino)
+            case .terminar:
+                AvisoDescanso.cancelar()
+                try gestor.terminar(treino)
+            case .descartar:
+                AvisoDescanso.cancelar()
+                try gestor.descartar(treino)
             case nil: break
             }
         } catch {
@@ -189,7 +265,7 @@ private enum Campo: Hashable {
 
 /// Uma série: número, peso, repetições (ou segundos) e o botão ✓.
 private struct SerieLinha: View {
-    let numero: Int
+    let numero: String
     @Bindable var serie: WorkoutSet
     let porTempo: Bool
     /// A próxima série a fazer: campos com aro na cor de destaque.
@@ -197,15 +273,23 @@ private struct SerieLinha: View {
     let unidade: UnidadePeso
     var foco: FocusState<Campo?>.Binding
     let aoMarcar: () -> Void
+    let aoAlternarAquecimento: () -> Void
 
     private var estilo: CampoNumero.Estilo { serie.isDone ? .feito : (atual ? .atual : .normal) }
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("\(numero)")
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Tema.texto2)
-                .frame(width: Tema.colunaNumero)
+            // Toque longo no número: passa a série a aquecimento (ou volta a normal).
+            Menu {
+                Button(serie.isWarmup ? "Série normal" : "Série de aquecimento", systemImage: "flame", action: aoAlternarAquecimento)
+            } label: {
+                Text(numero)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(serie.isWarmup ? Tema.recorde : Tema.texto2)
+                    .frame(width: Tema.colunaNumero, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(serie.isWarmup ? "Série de aquecimento" : "Série \(numero)")
             CampoNumero(
                 nome: "Peso da série \(numero)",
                 valor: Binding(
@@ -356,11 +440,14 @@ private struct DescansoBarra: View {
 // MARK: - Peças
 
 /// Pictograma grande, posição no treino, músculo e nome do exercício, e as colunas.
-private struct CabecalhoExercicio: View {
+private struct CabecalhoExercicio<Acoes: View>: View {
     let grupo: ExerciseGroup
     let posicao: Int
     let total: Int
-    let unidade: String
+    let unidade: UnidadePeso
+    @ViewBuilder let acoes: () -> Acoes
+
+    @State private var discos = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -373,11 +460,40 @@ private struct CabecalhoExercicio: View {
                         .tracking(-0.4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Menu {
+                    acoes()
+                    if grupo.exercise?.equipment == "Barra" && !grupo.isTimed {
+                        Button("Calculadora de discos", systemImage: "circle.circle") { discos = true }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Opções de \(grupo.name)")
             }
-            CabecalhoColunas(unidade: unidade, porTempo: grupo.isTimed)
+            if let notas = grupo.exercise?.notes, !notas.isEmpty {
+                Label(notas, systemImage: "note.text")
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.texto2)
+            }
+            if let subiu = grupo.sets.first(where: { $0.progressionKg > 0 && !$0.isDone })?.progressionKg {
+                Label("Sobe \(unidade.texto(subiu)): da última vez fizeste todas as repetições.", systemImage: "arrow.up.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+            }
+            CabecalhoColunas(unidade: unidade.rawValue, porTempo: grupo.isTimed)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .sheet(isPresented: $discos) {
+            CalculadoraDiscosView(pesoKg: grupo.sets.first(where: { !$0.isDone && !$0.isWarmup })?.weightKg
+                                  ?? grupo.sets.last?.weightKg ?? 20)
+                .presentationDetents([.medium])
+        }
     }
 
     private var subtitulo: String {

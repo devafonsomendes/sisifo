@@ -10,8 +10,15 @@ struct TreinarView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var abertos: [Workout]
-    @Query(filter: #Predicate<Workout> { $0.endedAt != nil }, sort: \Workout.startedAt, order: .reverse)
-    private var terminados: [Workout]
+    /// Só os últimos 400 treinos (anos de ginásio): chega para a semana, o mês, as
+    /// semanas seguidas e a última vez de cada rotina, sem carregar o histórico todo.
+    @Query(Self.recentes) private var terminados: [Workout]
+    private static var recentes: FetchDescriptor<Workout> {
+        var d = FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt != nil },
+                                         sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        d.fetchLimit = 400
+        return d
+    }
     @Query(sort: \Routine.name) private var rotinas: [Routine]
 
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
@@ -179,9 +186,10 @@ struct TreinarView: View {
         rotinas.filter { $0.persistentModelID != proxima?.persistentModelID }
     }
 
-    /// O treino guarda uma cópia do nome da rotina; é por aí que as ligamos.
+    /// Pelo uuid da rotina: mudar-lhe o nome já não a "esquece".
     private func ultimaVez(_ rotina: Routine) -> Date? {
-        terminados.first { $0.routineName == rotina.name }?.startedAt
+        guard let id = rotina.uuid else { return nil }
+        return terminados.first { $0.routineID == id }?.startedAt
     }
 
     private func resumo(_ rotina: Routine) -> String {

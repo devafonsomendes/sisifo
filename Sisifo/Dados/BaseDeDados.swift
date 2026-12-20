@@ -14,12 +14,14 @@ enum EsquemaV1: VersionedSchema {
     }
 }
 
-/// Abre a base de dados e garante que o catálogo de exercícios está completo.
+/// Abre a base de dados, garante que o catálogo de exercícios está completo
+/// e acerta os dados de versões antigas (ver Manutencao).
 enum BaseDeDados {
     @MainActor
     static func abrir() throws -> ModelContainer {
         let container = try ModelContainer(for: Schema(versionedSchema: EsquemaV1.self))
         try ExerciciosIniciais.carregarSeNecessario(em: container.mainContext)
+        try Manutencao.preencher(em: container.mainContext)
         return container
     }
 }

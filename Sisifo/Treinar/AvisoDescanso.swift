@@ -1,0 +1,37 @@
+import Foundation
+import UserNotifications
+
+/// O aviso de fim de descanso quando o iPhone está bloqueado ou noutra app.
+///
+/// É uma notificação local agendada para a hora do fim: o iOS mostra-a mesmo
+/// com a app suspensa, coisa que um temporizador dentro da app não consegue.
+/// Com a app aberta não aparece nada (a cápsula do descanso já vibra).
+enum AvisoDescanso {
+    private static let id = "fim-do-descanso"
+
+    /// Pede autorização da primeira vez. Se a pessoa recusar, o descanso continua a
+    /// funcionar dentro da app; só falta o aviso com o ecrã bloqueado.
+    static func agendar(fim: Date, proximo: String?) {
+        let centro = UNUserNotificationCenter.current()
+        centro.requestAuthorization(options: [.alert, .sound]) { autorizado, _ in
+            guard autorizado else { return }
+            let conteudo = UNMutableNotificationContent()
+            conteudo.title = "Descanso acabou"
+            conteudo.body = proximo.map { "Próxima série: \($0)" } ?? "Vamos à próxima série."
+            conteudo.sound = .default
+            conteudo.interruptionLevel = .timeSensitive
+            let segundos = fim.timeIntervalSinceNow
+            guard segundos > 1 else { return }
+            let pedido = UNNotificationRequest(
+                identifier: id, content: conteudo,
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: segundos, repeats: false)
+            )
+            // Mesmo identificador: um pedido novo substitui o anterior (+30 s, série seguinte).
+            centro.add(pedido)
+        }
+    }
+
+    static func cancelar() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+    }
+}

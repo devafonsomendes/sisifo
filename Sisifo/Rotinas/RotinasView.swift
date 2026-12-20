@@ -7,6 +7,7 @@ struct RotinasView: View {
     @Query(sort: \Routine.name) private var rotinas: [Routine]
     @State private var caminho: [Routine] = []
     @State private var erro: String?
+    @State private var aApagar: Routine?
 
     var body: some View {
         NavigationStack(path: $caminho) {
@@ -17,7 +18,7 @@ struct RotinasView: View {
                         .listRowSeparatorTint(Tema.linha)
                 }
                 .onDelete { indices in
-                    for i in indices { context.delete(rotinas[i]) }
+                    aApagar = indices.first.map { rotinas[$0] }
                 }
             }
             .overlay {
@@ -33,6 +34,18 @@ struct RotinasView: View {
             .fundoSobrio()
             .navigationTitle("Rotinas")
             .alertaErro($erro)
+            .confirmationDialog(
+                "Apagar a rotina \(aApagar?.name ?? "")?",
+                isPresented: Binding(get: { aApagar != nil }, set: { if !$0 { aApagar = nil } }),
+                titleVisibility: .visible, presenting: aApagar
+            ) { rotina in
+                Button("Apagar rotina", role: .destructive) {
+                    context.delete(rotina)
+                    try? context.save()
+                }
+            } message: { _ in
+                Text("Os treinos que já fizeste com ela ficam no histórico.")
+            }
             .navigationDestination(for: Routine.self) { EditarRotinaView(rotina: $0) }
             .toolbar {
                 Button("Nova rotina", systemImage: "plus") {

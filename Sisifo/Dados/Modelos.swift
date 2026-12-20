@@ -33,6 +33,10 @@ final class Exercise {
     var secondaryMusclesRaw: String = ""
     /// Ver ExerciseKind. Lê e escreve através de `kind`.
     var kindRaw: String = ExerciseKind.weightReps.rawValue
+    /// Notas da pessoa sobre o exercício ("banco no 4", "pega neutra"). Aparecem no treino.
+    var notes: String = ""
+    /// Descanso depois de cada série deste exercício. 0 = usa o das Definições.
+    var restSeconds: Int = 0
 
     // Inversas, exigidas pelo CloudKit. Não as usamos diretamente nos ecrãs.
     @Relationship(deleteRule: .nullify, inverse: \RoutineItem.exercise)
@@ -67,6 +71,9 @@ final class Exercise {
 /// Um treino planeado, por exemplo "Push".
 @Model
 final class Routine {
+    /// Identificador estável, para os treinos se ligarem à rotina mesmo que mude de nome.
+    /// Opcional porque as rotinas antigas não o tinham: Manutencao.preencher dá-lhes um.
+    var uuid: UUID?
     var name: String = ""
     // .cascade: apagar a rotina apaga também as suas linhas.
     @Relationship(deleteRule: .cascade, inverse: \RoutineItem.routine)
@@ -74,6 +81,7 @@ final class Routine {
 
     init(name: String) {
         self.name = name
+        self.uuid = UUID()
     }
 
     /// O SwiftData não garante a ordem das listas, por isso ordenamos sempre.
@@ -109,14 +117,23 @@ final class Workout {
     var startedAt: Date = Date.now
     /// Enquanto for nil, o treino está a decorrer.
     var endedAt: Date?
-    /// Cópia do nome da rotina, não uma ligação a ela.
+    /// Cópia do nome da rotina, para mostrar. Não é uma ligação a ela.
     var routineName: String?
+    /// A rotina de onde veio, pelo `uuid`. Serve para saber quando a fizeste pela última vez.
+    var routineID: UUID?
+    /// Identificador estável, usado ao importar uma cópia de segurança para não duplicar.
+    var uuid: UUID?
+    /// Fim do descanso a decorrer. Guardado aqui (e não só no ecrã) para sobreviver
+    /// a fechar a app, e para a notificação e o ecrã dizerem a mesma hora.
+    var restEndsAt: Date?
     @Relationship(deleteRule: .cascade, inverse: \WorkoutSet.workout)
     var sets: [WorkoutSet]? = []
 
-    init(startedAt: Date = .now, routineName: String? = nil) {
+    init(startedAt: Date = .now, routineName: String? = nil, routineID: UUID? = nil) {
         self.startedAt = startedAt
         self.routineName = routineName
+        self.routineID = routineID
+        self.uuid = UUID()
     }
 
     var title: String { routineName ?? "Treino livre" }
@@ -125,9 +142,9 @@ final class Workout {
 
     var doneSets: [WorkoutSet] { allSets.filter(\.isDone) }
 
-    /// Volume total em kg: soma de peso × repetições das séries feitas.
+    /// Volume total em kg: soma de peso × repetições das séries feitas, sem aquecimento.
     var volumeKg: Double {
-        doneSets.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
+        doneSets.filter { !$0.isWarmup }.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
     }
 
     /// As séries agrupadas por exercício, pela ordem do treino.
@@ -151,6 +168,12 @@ final class WorkoutSet {
     /// Só nos exercícios de tempo (prancha...). Nesses, `reps` fica a 0.
     var durationSeconds: Int = 0
     var isDone: Bool = false
+    /// Série de aquecimento: não conta para o volume, recordes nem pré-preenchimento.
+    var isWarmup: Bool = false
+    /// Cópia do nome do exercício, para o histórico continuar legível se o apagares.
+    var exerciseName: String = ""
+    /// Quanto o peso subiu em relação à última vez, pela regra de progressão (0 = não subiu).
+    var progressionKg: Double = 0
     var exercise: Exercise?
     var workout: Workout?
 
@@ -164,6 +187,7 @@ final class WorkoutSet {
         self.reps = reps
         self.durationSeconds = durationSeconds
         self.exercise = exercise
+        self.exerciseName = exercise?.name ?? ""
     }
 }
 
@@ -174,6 +198,12 @@ struct ExerciseGroup: Identifiable {
     let sets: [WorkoutSet]
 
     var exercise: Exercise? { sets.first?.exercise }
-    var name: String { exercise?.name ?? "Exercício apagado" }
+    var name: String {
+        if let nome = exercise?.name { return nome }
+        let copia = sets.first?.exerciseName ?? ""
+        return copia.isEmpty ? "Exercício apagado" : copia
+    }
+    /// As séries que contam (sem aquecimento).
+    var workingSets: [WorkoutSet] { sets.filter { !$0.isWarmup } }
     var isTimed: Bool { exercise?.kind == .time }
 }

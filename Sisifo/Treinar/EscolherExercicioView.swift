@@ -10,6 +10,7 @@ struct EscolherExercicioView: View {
     @State private var pesquisa = ""
     @State private var musculo: String?
     @State private var aCriar = false
+    @State private var aVer: Exercise?
 
     private var filtrados: [Exercise] {
         exercicios.filter { ex in
@@ -34,9 +35,18 @@ struct EscolherExercicioView: View {
                         }
                     }
                 }
+                .contextMenu {
+                    Button(exercicio.isCustom ? "Ver, editar ou apagar" : "Ver recordes e notas", systemImage: "info.circle") {
+                        aVer = exercicio
+                    }
+                }
+                .swipeActions(edge: .leading) {
+                    Button("Detalhes", systemImage: "info.circle") { aVer = exercicio }.tint(Color.accentColor)
+                }
                 .listRowBackground(Color.clear)
                 .listRowSeparatorTint(Tema.linha)
             }
+            .navigationDestination(item: $aVer) { ExercicioView(exercicio: $0) }
             .overlay {
                 if filtrados.isEmpty {
                     ContentUnavailableView(
