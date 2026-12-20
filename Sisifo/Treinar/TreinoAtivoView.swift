@@ -30,6 +30,21 @@ struct TreinoAtivoView: View {
         .navigationTitle(saida == .descartar ? "" : treino.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Título com o tempo e as séries por baixo, como um subtítulo.
+            ToolbarItem(placement: .principal) {
+                if saida == nil {
+                    VStack(spacing: 0) {
+                        Text(treino.title).font(.headline)
+                        HStack(spacing: 4) {
+                            Text(treino.startedAt, style: .timer)
+                            Text("· \(treino.doneSets.count) de \(treino.allSets.count) séries")
+                        }
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Tema.texto2)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("Terminar") {
                     campoAtivo = nil
@@ -65,16 +80,25 @@ struct TreinoAtivoView: View {
     }
 
     private var lista: some View {
-        List {
-            ForEach(treino.groups) { grupo in
+        let grupos = treino.groups
+        let atual = serieAtual
+        return List {
+            ForEach(Array(grupos.enumerated()), id: \.element.id) { posicao, grupo in
                 Section {
+                    CabecalhoExercicio(
+                        grupo: grupo, posicao: posicao + 1, total: grupos.count,
+                        unidade: unidade.rawValue
+                    )
+                    .linhaSobria(topo: posicao == 0 ? 8 : 28)
                     ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
                         SerieLinha(
                             numero: i + 1, serie: serie, porTempo: grupo.isTimed,
+                            atual: serie.persistentModelID == atual,
                             unidade: unidade, foco: $campoAtivo
                         ) {
                             marcar(serie, em: grupo)
                         }
+                        .linhaSobria()
                     }
                     .onDelete { indices in
                         for i in indices { context.delete(grupo.sets[i]) }
@@ -82,20 +106,30 @@ struct TreinoAtivoView: View {
                     Button("Adicionar série", systemImage: "plus") {
                         gestor.adicionarSerie(a: grupo, em: treino)
                     }
-                } header: {
-                    CabecalhoSeries(nome: grupo.name, unidade: unidade.rawValue, porTempo: grupo.isTimed)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.leading, Tema.colunaNumero + 8)
+                    .linhaSobria()
                 }
             }
-            Section {
-                Button("Adicionar exercício", systemImage: "plus.circle.fill") { aEscolher = true }
-                    .font(.headline)
-            }
+            Button("Adicionar exercício", systemImage: "plus") { aEscolher = true }
+                .buttonStyle(.principal)
+                .linhaSobria(topo: 28)
+                .padding(.bottom, 24)
+        }
+        .listStyle(.plain)
+        .fundoSobrio()
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BarraProgresso(feitas: treino.doneSets.count, total: treino.allSets.count)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            if let fim = fimDescanso {
+            // Com o teclado aberto, a cápsula ficava por baixo do botão OK. A contagem continua.
+            if let fim = fimDescanso, campoAtivo == nil {
                 DescansoBarra(fim: fim) { fimDescanso = nil } mais: { fimDescanso = fim.addingTimeInterval(30) }
                     .id(fim)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
             }
         }
     }
@@ -107,6 +141,11 @@ struct TreinoAtivoView: View {
         return porFazer == 0
             ? "Séries feitas: \(feitas)."
             : "Séries feitas: \(feitas). As \(porFazer) por fazer não ficam no histórico."
+    }
+
+    /// A primeira série por fazer do treino: é a que fica realçada.
+    private var serieAtual: PersistentIdentifier? {
+        treino.groups.lazy.flatMap(\.sets).first { !$0.isDone }?.persistentModelID
     }
 
     private func marcar(_ serie: WorkoutSet, em grupo: ExerciseGroup) {
@@ -152,14 +191,19 @@ private struct SerieLinha: View {
     let numero: Int
     @Bindable var serie: WorkoutSet
     let porTempo: Bool
+    /// A próxima série a fazer: campos com aro na cor de destaque.
+    let atual: Bool
     let unidade: UnidadePeso
     var foco: FocusState<Campo?>.Binding
     let aoMarcar: () -> Void
 
+    private var estilo: CampoNumero.Estilo { serie.isDone ? .feito : (atual ? .atual : .normal) }
+
     var body: some View {
         HStack(spacing: 8) {
             Text("\(numero)")
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Tema.texto2)
                 .frame(width: Tema.colunaNumero)
             CampoNumero(
                 nome: "Peso da série \(numero)",
@@ -167,19 +211,17 @@ private struct SerieLinha: View {
                     get: { unidade.deKg(serie.weightKg) },
                     set: { serie.weightKg = unidade.paraKg($0) }
                 ),
-                decimais: true, id: .peso(serie.persistentModelID), foco: foco
+                decimais: true, estilo: estilo, id: .peso(serie.persistentModelID), foco: foco
             )
             CampoNumero(
                 nome: "\(porTempo ? "Segundos" : "Repetições") da série \(numero)",
                 valor: porTempo
                     ? Binding(get: { Double(serie.durationSeconds) }, set: { serie.durationSeconds = Int($0) })
                     : Binding(get: { Double(serie.reps) }, set: { serie.reps = Int($0) }),
-                decimais: false, id: .repeticoes(serie.persistentModelID), foco: foco
+                decimais: false, estilo: estilo, id: .repeticoes(serie.persistentModelID), foco: foco
             )
             Button(action: aoMarcar) {
-                Image(systemName: serie.isDone ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 32))
-                    .foregroundStyle(serie.isDone ? Tema.feito : Color.secondary)
+                MarcaSerie(feita: serie.isDone, atual: atual)
                     .frame(width: Tema.alvoMarcar, height: Tema.alvoMarcar)
                     .contentShape(Rectangle())
             }
@@ -187,7 +229,8 @@ private struct SerieLinha: View {
             .accessibilityLabel(serie.isDone ? "Desmarcar série \(numero)" : "Marcar série \(numero) como feita")
             .sensoryFeedback(.success, trigger: serie.isDone) { _, feita in feita }
         }
-        .listRowBackground(serie.isDone ? Tema.feito.opacity(0.15) : nil)
+        // Quatro colunas lado a lado: acima disto, um peso de três algarismos já não cabe.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -197,7 +240,11 @@ private struct CampoNumero: View {
     let nome: String
     @Binding var valor: Double
     let decimais: Bool
+    let estilo: Estilo
     let id: Campo
+
+    /// Feito: número esbatido, sem fundo. Atual: fundo claro e aro de destaque.
+    enum Estilo { case normal, atual, feito }
     var foco: FocusState<Campo?>.Binding
 
     @State private var texto = ""
@@ -208,8 +255,13 @@ private struct CampoNumero: View {
             .keyboardType(decimais ? .decimalPad : .numberPad)
             .multilineTextAlignment(.center)
             .font(.numeroSerie)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Tema.fundoCampo, in: RoundedRectangle(cornerRadius: Tema.raioCampo))
+            .foregroundStyle(estilo == .feito ? Tema.texto2 : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(fundo, in: RoundedRectangle(cornerRadius: Tema.raioCampo, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Tema.raioCampo, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: estilo == .atual || editando ? 1.5 : 0)
+            }
             .focused(foco, equals: id)
             .accessibilityLabel(nome)
             .onAppear { texto = formatado }
@@ -232,6 +284,14 @@ private struct CampoNumero: View {
 
     private var editando: Bool { foco.wrappedValue == id }
 
+    private var fundo: Color {
+        switch estilo {
+        case .normal: Tema.campo
+        case .atual: Tema.superficie
+        case .feito: .clear
+        }
+    }
+
     /// Zero aparece como campo vazio ("—"), para não parecer um valor registado.
     private var formatado: String {
         valor == 0 ? "" : valor.formatted(.number.precision(.fractionLength(0...(decimais ? 2 : 0))).grouping(.never))
@@ -252,28 +312,125 @@ private struct DescansoBarra: View {
     @State private var acabou = false
 
     var body: some View {
-        HStack {
-            if acabou {
-                Label("Próxima série!", systemImage: "bell.fill").font(.headline)
-            } else {
-                Label {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(acabou ? "Descanso acabou" : "Descanso").rotulo()
+                if acabou {
+                    Text("Próxima série").font(.title3.weight(.bold))
+                } else {
                     Text(timerInterval: min(Date.now, fim)...fim, countsDown: true)
                         .font(.cronometro)
-                } icon: {
-                    Image(systemName: "timer")
                 }
             }
-            Spacer()
-            if !acabou { Button("+30 s", action: mais).buttonStyle(.bordered) }
-            Button(acabou ? "Fechar" : "Saltar", action: fechar).buttonStyle(.borderedProminent)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !acabou {
+                Button("+30 s", action: mais)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .frame(minWidth: 64, minHeight: 52)
+                    .overlay(Capsule().strokeBorder(Tema.linha, lineWidth: 1))
+            }
+            Button(acabou ? "Fechar" : "Saltar", action: fechar)
+                .font(.headline)
+                .foregroundStyle(Tema.sobreDestaque)
+                .frame(minWidth: 84, minHeight: 52)
+                .background(Color.accentColor, in: Capsule())
         }
-        .controlSize(.large)
-        .padding()
-        .background(.bar)
+        .buttonStyle(.plain)
+        .padding(.leading, 24)
+        .padding(.trailing, 10)
+        .frame(minHeight: 72)
+        // Sem limite, com o texto no máximo a cápsula tapava meio ecrã.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .vidroCapsula()
         .sensoryFeedback(.warning, trigger: acabou)
         .task {
             try? await Task.sleep(for: .seconds(max(0, fim.timeIntervalSinceNow)))
             if !Task.isCancelled { acabou = true }
         }
+    }
+}
+
+// MARK: - Peças
+
+/// Pictograma grande, posição no treino, músculo e nome do exercício, e as colunas.
+private struct CabecalhoExercicio: View {
+    let grupo: ExerciseGroup
+    let posicao: Int
+    let total: Int
+    let unidade: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 16) {
+                Pictograma(exercicio: grupo.exercise, lado: 88)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(subtitulo).rotulo()
+                    Text(grupo.name)
+                        .font(.title2.weight(.bold))
+                        .tracking(-0.4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            CabecalhoColunas(unidade: unidade, porTempo: grupo.isTimed)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var subtitulo: String {
+        let musculo = grupo.exercise?.muscleGroup ?? ""
+        return musculo.isEmpty ? "Exercício \(posicao) de \(total)" : "Exercício \(posicao) de \(total) · \(musculo)"
+    }
+}
+
+/// O círculo da série: cheio com ✓ se feita, aro de destaque se é a atual.
+private struct MarcaSerie: View {
+    let feita: Bool
+    let atual: Bool
+
+    var body: some View {
+        ZStack {
+            if feita {
+                Circle().fill(Color.accentColor)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Tema.sobreDestaque)
+            } else {
+                Circle().strokeBorder(atual ? Color.accentColor : Tema.linha, lineWidth: atual ? 2.5 : 2)
+            }
+        }
+        .frame(width: 34, height: 34)
+        .animation(.snappy(duration: 0.2), value: feita)
+    }
+}
+
+/// Linha fina de 2 pt por baixo da barra de navegação: séries feitas / total.
+private struct BarraProgresso: View {
+    let feitas: Int
+    let total: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Tema.linha)
+                Rectangle()
+                    .fill(Color.accentColor)
+                    .frame(width: total == 0 ? 0 : geo.size.width * CGFloat(feitas) / CGFloat(total))
+            }
+        }
+        .frame(height: 2)
+        .padding(.horizontal, Tema.margem)
+        .animation(.snappy, value: feitas)
+        .accessibilityHidden(true)
+    }
+}
+
+private extension View {
+    /// Linha de List sem fundo nem separador, com as margens do ecrã.
+    func linhaSobria(topo: CGFloat = 2) -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: topo, leading: Tema.margem, bottom: 2, trailing: Tema.margem - 8))
     }
 }

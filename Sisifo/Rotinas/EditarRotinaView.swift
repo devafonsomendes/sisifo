@@ -21,6 +21,7 @@ struct EditarRotinaView: View {
                 Button("Adicionar exercício", systemImage: "plus") { aEscolher = true }
             }
         }
+        .fundoSobrio()
         .navigationTitle(rotina.name.isEmpty ? "Rotina" : rotina.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
@@ -63,7 +64,10 @@ private struct ItemRotinaLinha: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(item.exercise?.name ?? "Exercício apagado").font(.headline)
+            HStack(spacing: 12) {
+                Pictograma(exercicio: item.exercise, lado: 40)
+                Text(item.exercise?.name ?? "Exercício apagado").font(.headline)
+            }
             Stepper("Séries: \(item.targetSets)", value: $item.targetSets, in: 1...10)
             if item.exercise?.kind == .time {
                 Stepper("Segundos: \(item.targetSeconds)", value: $item.targetSeconds, in: 5...600, step: 5)

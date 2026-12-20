@@ -26,13 +26,18 @@ struct EscolherExercicioView: View {
                 Button {
                     escolher(exercicio)
                 } label: {
-                    VStack(alignment: .leading) {
-                        Text(exercicio.name).foregroundStyle(Color.primary)
-                        Text("\(exercicio.muscleGroup) · \(exercicio.equipment)")
-                            .font(.caption)
-                            .foregroundStyle(Color.secondary)
+                    HStack(spacing: 12) {
+                        Pictograma(exercicio: exercicio, lado: 44)
+                        VStack(alignment: .leading) {
+                            Text(exercicio.name).foregroundStyle(Color.primary)
+                            Text("\(exercicio.muscleGroup) · \(exercicio.equipment)")
+                                .font(.caption)
+                                .foregroundStyle(Tema.texto2)
+                        }
                     }
                 }
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(Tema.linha)
             }
             .overlay {
                 if filtrados.isEmpty {
@@ -43,6 +48,8 @@ struct EscolherExercicioView: View {
                     )
                 }
             }
+            .listStyle(.plain)
+            .fundoSobrio()
             .searchable(text: $pesquisa, prompt: "Procurar exercício")
             .navigationTitle("Exercícios")
             .navigationBarTitleDisplayMode(.inline)

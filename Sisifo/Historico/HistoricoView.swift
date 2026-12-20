@@ -22,13 +22,17 @@ struct HistoricoView: View {
         NavigationStack {
             List {
                 ForEach(meses, id: \.mes) { grupo in
-                    Section(grupo.mes.formatted(.dateTime.month(.wide).year())) {
+                    Section {
                         ForEach(grupo.treinos) { treino in
                             NavigationLink(value: treino) { linha(treino) }
                                 .swipeActions(allowsFullSwipe: false) {
                                     Button("Apagar", role: .destructive) { context.delete(treino) }
                                 }
+                                .listRowBackground(Color.clear)
+                                .listRowSeparatorTint(Tema.linha)
                         }
+                    } header: {
+                        Text(grupo.mes.formatted(.dateTime.month(.wide).year())).rotulo()
                     }
                 }
             }
@@ -41,20 +45,34 @@ struct HistoricoView: View {
                     )
                 }
             }
+            .listStyle(.plain)
+            .fundoSobrio()
             .navigationTitle("Histórico")
             .navigationDestination(for: Workout.self) { DetalheTreinoView(treino: $0) }
         }
     }
 
+    /// Dia do mês em grande à esquerda, como numa agenda; volume à direita.
     private func linha(_ treino: Workout) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(treino.title).font(.headline)
-            Text(treino.startedAt.formatted(.dateTime.weekday(.wide).day().month().hour().minute()))
-                .font(.subheadline)
-            Text("Séries: \(treino.doneSets.count) · Volume: \(unidade.volume(treino.volumeKg))")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text(treino.startedAt.formatted(.dateTime.day()))
+                    .font(.title2.weight(.bold).monospacedDigit())
+                Text(treino.startedAt.formatted(.dateTime.weekday(.abbreviated)))
+                    .rotulo()
+            }
+            .frame(width: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(treino.title).font(.headline)
+                Text("\(treino.doneSets.count == 1 ? "1 série" : "\(treino.doneSets.count) séries") · \(treino.startedAt.formatted(date: .omitted, time: .shortened))")
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.texto2)
+            }
+            Spacer(minLength: 8)
+            Text(unidade.volume(treino.volumeKg))
+                .font(.subheadline.weight(.semibold).monospacedDigit())
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -80,6 +98,7 @@ struct DetalheTreinoView: View {
                 }
             }
         }
+        .fundoSobrio()
         .navigationTitle(treino.title)
         .navigationBarTitleDisplayMode(.inline)
     }

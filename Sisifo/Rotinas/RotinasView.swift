@@ -13,6 +13,8 @@ struct RotinasView: View {
             List {
                 ForEach(rotinas) { rotina in
                     NavigationLink(value: rotina) { RotinaLinha(rotina: rotina) }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Tema.linha)
                 }
                 .onDelete { indices in
                     for i in indices { context.delete(rotinas[i]) }
@@ -27,6 +29,8 @@ struct RotinasView: View {
                     )
                 }
             }
+            .listStyle(.plain)
+            .fundoSobrio()
             .navigationTitle("Rotinas")
             .alertaErro($erro)
             .navigationDestination(for: Routine.self) { EditarRotinaView(rotina: $0) }
@@ -53,12 +57,21 @@ struct RotinaLinha: View {
     let rotina: Routine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(rotina.name).font(.headline)
-            Text(resumo)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(rotina.name).font(.headline)
+                Text(resumo)
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.texto2)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 8)
+            // Os pictogramas dos três primeiros exercícios, sobrepostos.
+            HStack(spacing: -10) {
+                ForEach(rotina.sortedItems.prefix(3)) { item in
+                    Pictograma(exercicio: item.exercise, lado: 34)
+                }
+            }
         }
     }
 
