@@ -80,7 +80,7 @@ struct TreinoAtivoView: View {
             }
         }
         .sheet(item: $aVer) { exercicio in
-            NavigationStack { ExercicioView(exercicio: exercicio) }
+            NavigationStack { ExercicioView(exercicio: exercicio, emFolha: true) }
         }
         .confirmationDialog(
             "Remover \(aRemover?.name ?? "")?", isPresented: Binding(get: { aRemover != nil }, set: { if !$0 { aRemover = nil } }),
@@ -94,7 +94,11 @@ struct TreinoAtivoView: View {
         }
         .alertaErro($erro)
         // Com a opção ligada (Definições), o ecrã não se apaga durante o treino.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = ecraLigado }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = ecraLigado
+            if descansoAutomatico { AvisoDescanso.pedirAutorizacao() }
+            AtividadeTreino.atualizar(treino, proxima: proximaSerie)
+        }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             concluirSaida()
@@ -186,7 +190,7 @@ struct TreinoAtivoView: View {
         }
     }
 
-    /// Muda o fim do descanso no treino (fica guardado) e na notificação.
+    /// Muda o fim do descanso no treino (fica guardado), na notificação e na Live Activity.
     private func mudarDescanso(_ fim: Date?) {
         treino.restEndsAt = fim
         try? context.save()
@@ -195,6 +199,7 @@ struct TreinoAtivoView: View {
         } else {
             AvisoDescanso.cancelar()
         }
+        AtividadeTreino.atualizar(treino, proxima: proximaSerie)
     }
 
     /// "Supino plano com barra, 62,5 kg × 8", para a notificação.
@@ -245,9 +250,11 @@ struct TreinoAtivoView: View {
             switch saida {
             case .terminar:
                 AvisoDescanso.cancelar()
+                AtividadeTreino.terminar()
                 try gestor.terminar(treino)
             case .descartar:
                 AvisoDescanso.cancelar()
+                AtividadeTreino.terminar()
                 try gestor.descartar(treino)
             case nil: break
             }

@@ -22,6 +22,8 @@ struct TreinarView: View {
     @Query(sort: \Routine.name) private var rotinas: [Routine]
 
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
+    @AppStorage(Preferencias.pedidoComecar) private var pedidoComecar = false
+    @Environment(\.scenePhase) private var fase
     /// Tamanho do título grande. @ScaledMetric faz-o crescer com o Dynamic Type.
     @ScaledMetric(relativeTo: .largeTitle) private var tamanhoTitulo: CGFloat = 52
 
@@ -71,6 +73,9 @@ struct TreinarView: View {
             }
             .navigationDestination(for: TreinoAntigo.self) { DetalheTreinoView(treino: $0.treino) }
             .sheet(isPresented: $aConfigurar) { DefinicoesView() }
+            // Pedido do atalho "Começar treino" (Siri, Spotlight, botão de Ação).
+            .onChange(of: pedidoComecar, initial: true) { _, pedido in if pedido { atenderPedido() } }
+            .onChange(of: fase) { _, f in if f == .active && pedidoComecar { atenderPedido() } }
             .alertaErro($erro)
         }
     }
@@ -246,6 +251,15 @@ struct TreinarView: View {
             return ((kg / 1000).formatted(.number.precision(.fractionLength(1))), "t")
         }
         return (unidade.deKg(kg).formatted(.number.precision(.fractionLength(0))), unidade.rawValue)
+    }
+
+    private func atenderPedido() {
+        pedidoComecar = false
+        if let aberto = abertos.first {
+            caminho = NavigationPath([aberto])
+        } else {
+            iniciar(proxima)
+        }
     }
 
     private func iniciar(_ rotina: Routine?) {

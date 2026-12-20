@@ -6,6 +6,8 @@ import Charts
 /// descanso próprio. Os exercícios criados por ti também se editam e apagam aqui.
 struct ExercicioView: View {
     @Bindable var exercicio: Exercise
+    /// Aberto numa folha (durante o treino, no histórico): precisa de um botão para fechar.
+    var emFolha = false
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -96,6 +98,11 @@ struct ExercicioView: View {
         .tint(Color.accentColor)
         .navigationTitle(exercicio.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if emFolha {
+                ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
+            }
+        }
         .onDisappear { try? context.save() }
         .confirmationDialog("Apagar \(exercicio.name)?", isPresented: $aApagar, titleVisibility: .visible) {
             Button("Apagar", role: .destructive) { apagar() }
@@ -134,6 +141,12 @@ struct ExercicioView: View {
                 .symbolSize(30)
         }
         .chartYScale(domain: .automatic(includesZero: false))
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) {
+                AxisGridLine()
+                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+            }
+        }
         .frame(height: 180)
         .padding(.vertical, 8)
         .accessibilityLabel("Gráfico da evolução, \(pontos.count) treinos")

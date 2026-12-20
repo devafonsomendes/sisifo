@@ -37,5 +37,7 @@ enum Preferencias {
     static let progressao = "progressaoAtiva"
     static let incremento = "incrementoKg"
     static let barraKg = "pesoBarraKg"
+    /// Posto pelo atalho "Começar treino"; o separador Treinar lê-o e apaga-o.
+    static let pedidoComecar = "pedidoComecarTreino"
 }
 

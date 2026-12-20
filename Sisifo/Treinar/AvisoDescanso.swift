@@ -31,6 +31,12 @@ enum AvisoDescanso {
         }
     }
 
+    /// Pede autorização logo ao abrir o treino, para a pergunta do iOS não
+    /// aparecer por cima da primeira série. Só pergunta uma vez na vida da app.
+    static func pedirAutorizacao() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
     static func cancelar() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
     }

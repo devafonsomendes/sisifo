@@ -178,7 +178,7 @@ struct DetalheTreinoView: View {
                 withAnimation { aEditar.toggle() }
             }
         }
-        .sheet(item: $aVer) { ex in NavigationStack { ExercicioView(exercicio: ex) } }
+        .sheet(item: $aVer) { ex in NavigationStack { ExercicioView(exercicio: ex, emFolha: true) } }
         .confirmarApagarTreino($aApagar) { dismiss() }
         .onDisappear { if context.hasChanges { try? context.save() } }
     }
@@ -213,6 +213,7 @@ private struct SerieEditavel: View {
                       format: .number.precision(.fractionLength(0...2)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 90)
             Text(unidade.rawValue).foregroundStyle(Tema.texto2)
             Text("×").foregroundStyle(Tema.texto2)
             if porTempo {
@@ -223,8 +224,14 @@ private struct SerieEditavel: View {
                 TextField("reps", value: $serie.reps, format: .number).keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
             }
-            Toggle("Aquecimento", isOn: $serie.isWarmup).labelsHidden().toggleStyle(.button)
-                .font(.caption)
+            // Chama = série de aquecimento (não conta para volume nem recordes).
+            Button { serie.isWarmup.toggle() } label: {
+                Image(systemName: serie.isWarmup ? "flame.fill" : "flame")
+                    .foregroundStyle(serie.isWarmup ? Tema.recorde : Tema.texto2)
+                    .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(serie.isWarmup ? "Série de aquecimento" : "Marcar como aquecimento")
         }
         .font(.body.monospacedDigit())
     }
