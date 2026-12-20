@@ -24,7 +24,9 @@ Queria um registo de treino que não atrapalhasse. As apps conhecidas são boas,
 ## O que faz
 
 - **Séries pré-preenchidas** com o peso e as repetições do último treino terminado desse exercício, ou com os alvos da rotina se não houver.
-- **Dupla progressão.** Se da última vez fizeste as repetições alvo em todas as séries, o peso já vem um degrau acima (2,5 kg por defeito, configurável ou desligável).
+- **Dupla progressão com intervalo de repetições.** Cada exercício da rotina tem um intervalo (ex.: 8–12). Quando chegas ao topo em todas as séries, o peso já vem um degrau acima (2,5 kg por defeito, configurável ou desligável) e as repetições voltam ao fundo do intervalo.
+- **Editor de rotinas.** Controlos separados para séries e repetições, intervalos rápidos (5, 3–5, 6–8, 8–12, 10–15, 15–20), séries de aquecimento, descanso e nota por exercício, e um resumo com séries e tempo estimado.
+- **Escolhes qualquer rotina.** O ecrã inicial sugere a rotina feita há mais tempo, mas o título é um seletor e as outras rotinas aparecem logo abaixo do botão Começar.
 - **Séries de aquecimento** (toque longo no número da série), que não contam para o volume, os recordes nem o próximo pré-preenchimento.
 - **Descanso com o iPhone bloqueado.** Uma notificação avisa quando acaba, e uma Live Activity mostra a contagem e a próxima série no ecrã bloqueado e na Dynamic Island. Cada exercício pode ter o seu descanso.
 - **Ecrã por exercício** com recordes, 1RM estimado (Epley), gráfico da evolução (Swift Charts), histórico e notas tuas ("banco no 4"), que aparecem durante o treino.
@@ -58,7 +60,7 @@ SwiftUI e SwiftData, ActivityKit e WidgetKit (Live Activity), notificações loc
 
 ## Testes
 
-31 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, dupla progressão, aquecimento fora do volume, mover/trocar/remover exercícios a meio, migração dos dados antigos, cópia de segurança de ida e volta sem duplicar, contas do 1RM e dos discos, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, pesquisa por sinónimos, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
+39 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, dupla progressão pelo intervalo de repetições, aquecimento criado pela rotina, aquecimento fora do volume, mover/trocar/remover exercícios a meio, migração dos dados antigos, cópia de segurança de ida e volta sem duplicar, contas do 1RM e dos discos, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, pesquisa por sinónimos, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
 
 ## Correr
 

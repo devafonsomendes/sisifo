@@ -31,7 +31,9 @@ It is also how I am learning native iOS development, so the code favours clarity
 ## Features
 
 - **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
-- **Double progression.** If you hit the target reps on every set last time, the weight comes pre-filled one step higher (2.5 kg by default, configurable or off).
+- **Double progression with rep ranges.** Each routine exercise has a rep range (e.g. 8–12). When you reach the top of the range on every set, the weight comes pre-filled one step higher (2.5 kg by default, configurable or off) and the reps drop back to the bottom of the range.
+- **Routine editor.** Separate steppers for sets and reps, quick range presets (5, 3–5, 6–8, 8–12, 10–15, 15–20), warm-up sets, per-exercise rest and notes, and a summary of sets and estimated time.
+- **Pick any routine.** The home screen suggests the routine you did longest ago, but the title is a picker and the other routines sit right under the Start button.
 - **Warm-up sets** (long-press the set number). They don't count towards volume, records or the next pre-fill.
 - **Rest that works with the phone locked.** A local notification fires when the rest ends, and a Live Activity shows the countdown and the next set on the Lock Screen and in the Dynamic Island. Each exercise can have its own rest length.
 - **Per-exercise screen** with personal records, an estimated 1RM (Epley), a Swift Charts progress chart, recent history and your own notes ("bench on 4"), which also show during the workout.
@@ -101,7 +103,7 @@ Key decisions:
 
 ## Tests
 
-31 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, double progression, warm-ups staying out of volume and pre-fill, moving, swapping and removing exercises mid-workout, the migration of old data, backup round-trips without duplicates, 1RM and plate maths, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
+39 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, double progression by rep range, warm-up sets from the routine, warm-ups staying out of volume and pre-fill, moving, swapping and removing exercises mid-workout, the migration of old data, backup round-trips without duplicates, 1RM and plate maths, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
 
 ## Getting started
 
