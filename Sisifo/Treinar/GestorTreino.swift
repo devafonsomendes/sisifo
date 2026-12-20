@@ -1,8 +1,9 @@
 import Foundation
 import SwiftData
 
-/// A regra de progressão (dupla progressão): se da última vez fizeste todas as
-/// repetições alvo em todas as séries, hoje o peso sobe um degrau.
+/// A regra de progressão (dupla progressão): com um intervalo de 8–12, vais
+/// subindo as repetições com o mesmo peso. Quando chegas a 12 em todas as séries,
+/// o peso sobe um degrau e voltas às 8.
 struct Progressao {
     var ativa: Bool
     var incrementoKg: Double
@@ -32,8 +33,8 @@ struct GestorTreino {
             guard let exercicio = item.exercise else { continue }
             try adicionar(
                 exercicio, a: treino,
-                series: item.targetSets, repeticoes: item.targetReps, segundos: item.targetSeconds,
-                alvoDaRotina: true
+                series: item.targetSets, repeticoes: item.targetReps, repeticoesMax: item.repsMax,
+                segundos: item.targetSeconds, aquecimento: item.warmupSets, alvoDaRotina: true
             )
         }
         try guardar()
@@ -41,28 +42,50 @@ struct GestorTreino {
     }
 
     /// Acrescenta um exercício, preenchido com os valores da última vez que o fizeste.
-    /// `posicao` nil = no fim. `alvoDaRotina`: as repetições vêm de uma rotina e
-    /// podem servir à regra de progressão.
+    /// `repeticoes...repeticoesMax` é o intervalo alvo; `posicao` nil = no fim.
+    /// `alvoDaRotina`: o intervalo vem de uma rotina e serve à regra de progressão.
     func adicionar(
         _ exercicio: Exercise, a treino: Workout,
-        series: Int = 3, repeticoes: Int = 10, segundos: Int = 30,
-        posicao: Int? = nil, alvoDaRotina: Bool = false
+        series: Int = 3, repeticoes: Int = 10, repeticoesMax: Int? = nil, segundos: Int = 30,
+        aquecimento: Int = 0, posicao: Int? = nil, alvoDaRotina: Bool = false
     ) throws {
         let porTempo = exercicio.kind == .time
+        let maximo = max(repeticoesMax ?? repeticoes, repeticoes)
         let anteriores = try ultimasSeries(de: exercicio)
         let posicao = posicao ?? ((treino.groups.last?.id ?? -1) + 1)
-        let sobe = alvoDaRotina && !porTempo && deveSubir(anteriores, alvo: repeticoes)
+        let sobe = alvoDaRotina && !porTempo && deveSubir(anteriores, alvo: maximo)
+
+        var series_: [WorkoutSet] = []
         for i in 0..<series {
             // Se hoje há mais séries do que da última vez, repete a última que existir.
             let anterior = i < anteriores.count ? anteriores[i] : anteriores.last
             let serie = WorkoutSet(
-                exerciseOrder: posicao, order: i,
+                exerciseOrder: posicao, order: aquecimento + i,
                 weightKg: (anterior?.weightKg ?? 0) + (sobe ? progressao.incrementoKg : 0),
+                // Ao subir o peso, recomeça no fundo do intervalo.
                 reps: sobe ? repeticoes : (anterior?.reps ?? (porTempo ? 0 : repeticoes)),
                 durationSeconds: anterior?.durationSeconds ?? (porTempo ? segundos : 0),
                 exercise: exercicio
             )
             if sobe { serie.progressionKg = progressao.incrementoKg }
+            series_.append(serie)
+        }
+        // Aquecimento: metade do peso da primeira série, arredondado a 2,5 kg.
+        let pesoTrabalho = series_.first?.weightKg ?? 0
+        for i in 0..<(porTempo ? 0 : aquecimento) {
+            let serie = WorkoutSet(
+                exerciseOrder: posicao, order: i,
+                weightKg: (pesoTrabalho * 0.5 / 2.5).rounded() * 2.5,
+                reps: repeticoes, exercise: exercicio
+            )
+            serie.isWarmup = true
+            series_.append(serie)
+        }
+        for serie in series_ {
+            if alvoDaRotina && !porTempo {
+                serie.targetReps = repeticoes
+                serie.targetRepsMax = maximo
+            }
             context.insert(serie)
             serie.workout = treino
         }
@@ -83,6 +106,8 @@ struct GestorTreino {
             exercise: ultima.exercise
         )
         serie.exerciseName = ultima.exerciseName
+        serie.targetReps = ultima.targetReps
+        serie.targetRepsMax = ultima.targetRepsMax
         context.insert(serie)
         serie.workout = treino
         try guardar()
@@ -136,9 +161,12 @@ struct GestorTreino {
     /// preenchidas com o que fizeste no novo da última vez.
     func trocar(_ grupo: ExerciseGroup, por exercicio: Exercise, em treino: Workout) throws {
         let series = max(grupo.workingSets.count, 1)
-        let repeticoes = grupo.sets.first?.reps ?? 10
+        let primeira = grupo.workingSets.first
+        let repeticoes = (primeira?.targetReps ?? 0) > 0 ? primeira!.targetReps : (primeira?.reps ?? 10)
+        let maximo = max(primeira?.targetRepsMax ?? 0, repeticoes)
         for s in grupo.sets { context.delete(s) }
-        try adicionar(exercicio, a: treino, series: series, repeticoes: repeticoes, posicao: grupo.id)
+        try adicionar(exercicio, a: treino, series: series, repeticoes: repeticoes, repeticoesMax: maximo,
+                      posicao: grupo.id, alvoDaRotina: (primeira?.targetReps ?? 0) > 0)
         try guardar()
     }
 

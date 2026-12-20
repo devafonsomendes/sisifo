@@ -45,6 +45,9 @@ enum CopiaSeguranca {
         var exercicio: String
         var series: Int
         var repeticoes: Int
+        /// Opcionais: cópias feitas antes da v0.5 não os têm.
+        var repeticoesMax: Int?
+        var aquecimento: Int?
         var segundos: Int
     }
 
@@ -88,7 +91,8 @@ enum CopiaSeguranca {
             RotinaJSON(uuid: r.uuid ?? UUID(), nome: r.name, itens: r.sortedItems.compactMap { i in
                 i.exercise.map {
                     ItemJSON(ordem: i.order, exercicio: ref($0), series: i.targetSets,
-                             repeticoes: i.targetReps, segundos: i.targetSeconds)
+                             repeticoes: i.targetReps, repeticoesMax: i.repsMax, aquecimento: i.warmupSets,
+                             segundos: i.targetSeconds)
                 }
             })
         }
@@ -170,8 +174,10 @@ enum CopiaSeguranca {
             context.insert(rotina)
             for i in rj.itens {
                 guard let ex = porRef[i.exercicio] else { continue }
-                let item = RoutineItem(order: i.ordem, targetSets: i.series, targetReps: i.repeticoes, exercise: ex)
+                let item = RoutineItem(order: i.ordem, targetSets: i.series, targetReps: i.repeticoes,
+                                       targetRepsMax: i.repeticoesMax, exercise: ex)
                 item.targetSeconds = i.segundos
+                item.warmupSets = i.aquecimento ?? 0
                 context.insert(item)
                 item.routine = rotina
             }
@@ -206,17 +212,24 @@ enum CopiaSeguranca {
     }
 }
 
-/// O ficheiro .json para o botão Partilhar. Só é gerado quando a pessoa exporta,
-/// não cada vez que o ecrã das Definições se desenha.
-struct FicheiroJSON: Transferable {
-    let gerar: () throws -> Data
+/// A cópia como documento, para o `.fileExporter` a gravar no Ficheiros.
+///
+/// Primeiro tentei um ShareLink, como no CSV, mas o ShareLink gera o ficheiro
+/// noutra thread, e o contexto do SwiftData só se pode usar na thread principal:
+/// a folha de partilha nem abria. Aqui os dados são lidos antes, na thread principal.
+struct CopiaDocumento: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+    let dados: Data
 
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .json) { f in
-            let nome = "sisifo-\(Date.now.formatted(.iso8601.year().month().day())).json"
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(nome)
-            try f.gerar().write(to: url, options: .atomic)
-            return SentTransferredFile(url)
-        }
+    init(dados: Data) { self.dados = dados }
+
+    init(configuration: ReadConfiguration) throws {
+        dados = configuration.file.regularFileContents ?? Data()
     }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: dados)
+    }
+
+    static var nome: String { "sisifo-\(Date.now.formatted(.iso8601.year().month().day()))" }
 }

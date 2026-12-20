@@ -95,17 +95,36 @@ final class Routine {
 final class RoutineItem {
     var order: Int = 0
     var targetSets: Int = 3
+    /// Mínimo do intervalo de repetições (ou o número fixo, se não houver intervalo).
     var targetReps: Int = 10
+    /// Máximo do intervalo. 0 nas rotinas de antes da v0.5: lê-se através de `repsMax`.
+    var targetRepsMax: Int = 0
     /// Usado em vez de targetReps nos exercícios de tempo.
     var targetSeconds: Int = 30
+    /// Séries de aquecimento a pôr antes das outras ao começar o treino.
+    var warmupSets: Int = 0
     var exercise: Exercise?
     var routine: Routine?
 
-    init(order: Int, targetSets: Int = 3, targetReps: Int = 10, exercise: Exercise) {
+    init(order: Int, targetSets: Int = 3, targetReps: Int = 10, targetRepsMax: Int? = nil, exercise: Exercise) {
         self.order = order
         self.targetSets = targetSets
         self.targetReps = targetReps
+        self.targetRepsMax = targetRepsMax ?? targetReps
         self.exercise = exercise
+    }
+
+    /// O topo do intervalo: chegar aqui em todas as séries é o sinal para subir o peso.
+    var repsMax: Int { max(targetRepsMax, targetReps) }
+
+    /// "8–12" ou "10".
+    var faixa: String { Faixa.texto(targetReps, repsMax) }
+}
+
+/// Como se escreve um intervalo de repetições.
+enum Faixa {
+    static func texto(_ minimo: Int, _ maximo: Int) -> String {
+        maximo > minimo ? "\(minimo)–\(maximo)" : "\(minimo)"
     }
 }
 
@@ -174,6 +193,9 @@ final class WorkoutSet {
     var exerciseName: String = ""
     /// Quanto o peso subiu em relação à última vez, pela regra de progressão (0 = não subiu).
     var progressionKg: Double = 0
+    /// O intervalo de repetições da rotina, copiado ao começar (0 = sem alvo). Só para mostrar.
+    var targetReps: Int = 0
+    var targetRepsMax: Int = 0
     var exercise: Exercise?
     var workout: Workout?
 
@@ -206,4 +228,9 @@ struct ExerciseGroup: Identifiable {
     /// As séries que contam (sem aquecimento).
     var workingSets: [WorkoutSet] { sets.filter { !$0.isWarmup } }
     var isTimed: Bool { exercise?.kind == .time }
+    /// "8–12" se o exercício veio de uma rotina, nil num treino livre.
+    var faixa: String? {
+        guard let s = sets.first, s.targetReps > 0 else { return nil }
+        return Faixa.texto(s.targetReps, max(s.targetRepsMax, s.targetReps))
+    }
 }

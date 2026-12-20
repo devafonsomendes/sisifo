@@ -490,11 +490,11 @@ private struct CabecalhoExercicio<Acoes: View>: View {
                     .foregroundStyle(Tema.texto2)
             }
             if let subiu = grupo.sets.first(where: { $0.progressionKg > 0 && !$0.isDone })?.progressionKg {
-                Label("Sobe \(unidade.texto(subiu)): da última vez fizeste todas as repetições.", systemImage: "arrow.up.right")
+                Label("Sobe \(unidade.texto(subiu)): da última vez chegaste ao topo do intervalo em todas as séries.", systemImage: "arrow.up.right")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
             }
-            CabecalhoColunas(unidade: unidade.rawValue, porTempo: grupo.isTimed)
+            CabecalhoColunas(unidade: unidade.rawValue, porTempo: grupo.isTimed, faixa: grupo.faixa)
         }
         .sheet(isPresented: $discos) {
             CalculadoraDiscosView(pesoKg: grupo.sets.first(where: { !$0.isDone && !$0.isWarmup })?.weightKg

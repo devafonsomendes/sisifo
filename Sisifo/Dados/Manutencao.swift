@@ -28,6 +28,12 @@ enum Manutencao {
                 mudou = true
             }
         }
+        // Antes da v0.5 as repetições eram um número fixo: passa a ser um intervalo de um só valor.
+        let semMaximo = FetchDescriptor<RoutineItem>(predicate: #Predicate { $0.targetRepsMax == 0 })
+        for item in try context.fetch(semMaximo) {
+            item.targetRepsMax = item.targetReps
+            mudou = true
+        }
         let semNome = FetchDescriptor<WorkoutSet>(predicate: #Predicate { $0.exerciseName == "" })
         for serie in try context.fetch(semNome) {
             if let nome = serie.exercise?.name {

@@ -24,6 +24,10 @@ struct DefinicoesView: View {
     @AppStorage(Preferencias.incremento) private var incremento = 2.5
 
     @State private var aImportar = false
+    @State private var copia: CopiaDocumento?
+    /// O CSV é gerado uma vez ao abrir as Definições, na thread principal: o ShareLink
+    /// escreve o ficheiro noutra thread, onde não se pode tocar nos objetos do SwiftData.
+    @State private var csv = ""
     @State private var importado: String?
     @State private var erro: String?
 
@@ -56,7 +60,7 @@ struct DefinicoesView: View {
                 } header: {
                     Text("Progressão")
                 } footer: {
-                    Text("Nos treinos de uma rotina: se da última vez fizeste as repetições alvo em todas as séries, o peso já vem com mais \(unidade.texto(incremento)). Se não, fica igual e tentas chegar lá.")
+                    Text("Cada exercício de uma rotina tem um intervalo de repetições (ex.: 8–12). Quando chegas ao máximo em todas as séries, no treino seguinte o peso já vem com mais \(unidade.texto(incremento)) e as repetições voltam ao mínimo.")
                 }
 
                 Section("Aspeto") {
@@ -71,15 +75,28 @@ struct DefinicoesView: View {
                     LabeledContent("Séries feitas", value: "\(seriesFeitas.count)")
                     LabeledContent("Rotinas", value: "\(rotinas.count)")
                     LabeledContent("Exercícios criados por ti", value: "\(meusExercicios.count)")
-                    ShareLink(
-                        item: FicheiroJSON { [context] in try CopiaSeguranca.json(CopiaSeguranca.criar(context)) },
-                        preview: SharePreview("Cópia de segurança do Sísifo")
-                    ) {
-                        Label("Fazer cópia de segurança", systemImage: "externaldrive")
+                    Button("Fazer cópia de segurança", systemImage: "externaldrive") {
+                        do {
+                            copia = CopiaDocumento(dados: try CopiaSeguranca.json(CopiaSeguranca.criar(context)))
+                        } catch {
+                            erro = "Não foi possível criar a cópia. \(error.localizedDescription)"
+                        }
+                    }
+                    // Cada botão tem o seu modificador de ficheiros: com os dois na mesma
+                    // vista, o SwiftUI só apresenta um deles e o outro botão não fazia nada.
+                    .fileExporter(
+                        isPresented: Binding(get: { copia != nil }, set: { if !$0 { copia = nil } }),
+                        document: copia, contentType: .json, defaultFilename: CopiaDocumento.nome
+                    ) { resultado in
+                        if case .failure(let e) = resultado { erro = "A cópia não foi gravada. \(e.localizedDescription)" }
+                        copia = nil
                     }
                     Button("Repor de uma cópia", systemImage: "square.and.arrow.down") { aImportar = true }
+                        .fileImporter(isPresented: $aImportar, allowedContentTypes: [.json]) { resultado in
+                            importar(resultado)
+                        }
                     ShareLink(
-                        item: FicheiroCSV { [treinos] in ExportarCSV.texto(treinos) },
+                        item: FicheiroCSV { [csv] in csv },
                         preview: SharePreview("Treinos do Sísifo")
                     ) {
                         Label("Exportar para folha de cálculo (CSV)", systemImage: "tablecells")
@@ -101,15 +118,13 @@ struct DefinicoesView: View {
             .fundoSobrio()
             // Sem isto os interruptores ficam verdes, a única cor fora da paleta.
             .tint(Color.accentColor)
-            .fileImporter(isPresented: $aImportar, allowedContentTypes: [.json]) { resultado in
-                importar(resultado)
-            }
             .alert("Cópia reposta", isPresented: Binding(get: { importado != nil }, set: { if !$0 { importado = nil } })) {
                 Button("OK") {}
             } message: {
                 Text(importado ?? "")
             }
             .alertaErro($erro)
+            .onAppear { csv = ExportarCSV.texto(treinos) }
             .navigationTitle("Definições")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

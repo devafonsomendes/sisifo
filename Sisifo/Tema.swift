@@ -156,13 +156,15 @@ struct Pictograma: View {
 struct CabecalhoColunas: View {
     let unidade: String
     let porTempo: Bool
+    /// O intervalo da rotina ("8–12"), mostrado ao lado de REPS.
+    var faixa: String? = nil
 
     var body: some View {
         HStack(spacing: 8) {
             // fixedSize: a palavra é mais larga do que a coluna e partia em duas linhas.
             Text("Série").lineLimit(1).fixedSize().frame(width: Tema.colunaNumero)
             Text(unidade).frame(maxWidth: .infinity)
-            Text(porTempo ? "Seg" : "Reps").frame(maxWidth: .infinity)
+            Text(porTempo ? "Seg" : faixa.map { "Reps · \($0)" } ?? "Reps").frame(maxWidth: .infinity)
             Color.clear.frame(width: Tema.alvoMarcar, height: 1)
         }
         .rotulo()
