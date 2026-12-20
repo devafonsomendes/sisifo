@@ -25,7 +25,7 @@ Queria um registo de treino que não atrapalhasse. As apps conhecidas são boas,
 
 - **Séries pré-preenchidas** com o peso e as repetições do último treino terminado desse exercício, ou com os alvos da rotina se não houver.
 - **Dupla progressão com intervalo de repetições.** Cada exercício da rotina tem um intervalo (ex.: 8–12). Quando chegas ao topo em todas as séries, o peso já vem um degrau acima (2,5 kg por defeito, configurável ou desligável) e as repetições voltam ao fundo do intervalo.
-- **Editor de rotinas.** Controlos separados para séries e repetições, intervalos rápidos (5, 3–5, 6–8, 8–12, 10–15, 15–20), séries de aquecimento, descanso e nota por exercício, e um resumo com séries e tempo estimado.
+- **Editor de rotinas.** Caixas para escrever as séries e o intervalo de repetições (mínimo e máximo, validados), séries de aquecimento, descanso e nota por exercício, e um resumo com séries e tempo estimado.
 - **Escolhes qualquer rotina.** O ecrã inicial sugere a rotina feita há mais tempo, mas o título é um seletor e as outras rotinas aparecem logo abaixo do botão Começar.
 - **Séries de aquecimento** (toque longo no número da série), que não contam para o volume, os recordes nem o próximo pré-preenchimento.
 - **Descanso com o iPhone bloqueado.** Uma notificação avisa quando acaba, e uma Live Activity mostra a contagem e a próxima série no ecrã bloqueado e na Dynamic Island. Cada exercício pode ter o seu descanso.

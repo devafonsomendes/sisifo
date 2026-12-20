@@ -54,7 +54,15 @@ struct EditarRotinaView: View {
         .navigationTitle(rotina.name.isEmpty ? "Rotina" : rotina.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            EditButton()
+            ToolbarItem(placement: .topBarTrailing) { EditButton() }
+            // O teclado numérico não tem tecla Enter: este botão fecha-o.
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("OK") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                .fontWeight(.semibold)
+            }
         }
         .sheet(isPresented: $aEscolher) {
             EscolherExercicioView { adicionar($0) }
@@ -130,16 +138,16 @@ private struct ItemRotinaCartao: View {
         VStack(alignment: .leading, spacing: 14) {
             cabecalho
             Linha("Séries") {
-                Contador(valor: $item.targetSets, limites: 1...10, nome: "Séries")
+                CaixaNumero(valor: $item.targetSets, limites: 1...20, nome: "Séries")
             }
             if porTempo {
                 Linha("Segundos") {
-                    Contador(valor: $item.targetSeconds, limites: 5...600, passo: 5, nome: "Segundos")
+                    CaixaNumero(valor: $item.targetSeconds, limites: 1...999, nome: "Segundos")
                 }
             } else {
                 repeticoes
                 Linha("Aquecimento") {
-                    Contador(valor: $item.warmupSets, limites: 0...5, nome: "Séries de aquecimento", zero: "Não")
+                    CaixaNumero(valor: $item.warmupSets, limites: 0...10, nome: "Séries de aquecimento")
                 }
             }
             if let exercicio = item.exercise {
@@ -193,57 +201,37 @@ private struct ItemRotinaCartao: View {
         return texto
     }
 
-    /// Mínimo e máximo, e atalhos para os intervalos mais usados.
+    /// Duas caixas: o mínimo e o máximo do intervalo.
+    ///
+    /// Enquanto escreves, o máximo pode ficar abaixo do mínimo (por exemplo, a meio de
+    /// passar de 8 para 12). Aparece um aviso, e ao saíres da caixa o outro valor
+    /// acerta-se: a caixa onde acabaste de escrever é a que manda.
     private var repeticoes: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Repetições").font(.body)
-            HStack(spacing: 10) {
-                Contador(
-                    valor: Binding(get: { item.targetReps }, set: { novo in
-                        item.targetReps = novo
-                        if item.targetRepsMax < novo { item.targetRepsMax = novo }
-                    }),
-                    limites: 1...50, nome: "Mínimo de repetições"
-                )
-                Text("a").font(.subheadline.weight(.semibold)).foregroundStyle(Tema.texto2)
-                Contador(
-                    valor: Binding(get: { item.repsMax }, set: { novo in
-                        item.targetRepsMax = novo
-                        if item.targetReps > novo { item.targetReps = novo }
-                    }),
-                    limites: 1...50, nome: "Máximo de repetições"
-                )
-                Spacer(minLength: 0)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
+        VStack(alignment: .trailing, spacing: 6) {
+            Linha("Repetições") {
                 HStack(spacing: 8) {
-                    ForEach(Self.atalhos, id: \.self) { par in
-                        let escolhido = item.targetReps == par.a && item.repsMax == par.b
-                        Button(Faixa.texto(par.a, par.b)) {
-                            item.targetReps = par.a
-                            item.targetRepsMax = par.b
-                        }
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(escolhido ? Tema.sobreDestaque : Color.primary)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 34)
-                        .background(escolhido ? Color.accentColor : Tema.campo, in: Capsule())
-                        .buttonStyle(.borderless)
-                        .accessibilityAddTraits(escolhido ? .isSelected : [])
+                    CaixaNumero(valor: $item.targetReps, limites: 1...100, nome: "Mínimo de repetições") {
+                        if item.targetRepsMax < item.targetReps { item.targetRepsMax = item.targetReps }
+                    }
+                    Text("a").font(.subheadline.weight(.semibold)).foregroundStyle(Tema.texto2)
+                    CaixaNumero(valor: $item.targetRepsMax, limites: 1...100, nome: "Máximo de repetições") {
+                        if item.targetReps > item.targetRepsMax { item.targetReps = item.targetRepsMax }
                     }
                 }
             }
+            if item.targetRepsMax < item.targetReps {
+                Text("O máximo tem de ser igual ou maior que o mínimo.")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            } else {
+                Text(item.targetReps == item.targetRepsMax
+                     ? "Sobe o peso quando fizeres \(item.targetReps) em todas as séries."
+                     : "Sobe o peso quando chegares a \(item.targetRepsMax) em todas as séries.")
+                    .font(.footnote)
+                    .foregroundStyle(Tema.texto2)
+            }
         }
     }
-
-    private static let atalhos: [Pair] = [Pair(5, 5), Pair(3, 5), Pair(6, 8), Pair(8, 12), Pair(10, 15), Pair(15, 20)]
-}
-
-/// Um par de inteiros que se pode usar em ForEach (as tuplas não são Hashable).
-private struct Pair: Hashable {
-    let a: Int
-    let b: Int
-    init(_ a: Int, _ b: Int) { self.a = a; self.b = b }
 }
 
 /// Rótulo à esquerda, controlo à direita.
@@ -265,57 +253,52 @@ private struct Linha<Controlo: View>: View {
     }
 }
 
-/// − valor +, com os botões afastados e uma área de toque de 44 pt.
-/// O Stepper do sistema tem os dois botões colados e o valor longe deles.
-struct Contador: View {
+/// Uma caixa para escrever um número, com o teclado numérico.
+///
+/// Ao tocar, a caixa fica vazia (o valor antigo fica a cinzento por trás), para não
+/// teres de apagar antes de escrever. Se saíres sem escrever nada, fica o que estava;
+/// se escreveres um número fora dos limites, fica o limite mais próximo.
+struct CaixaNumero: View {
     @Binding var valor: Int
     let limites: ClosedRange<Int>
-    var passo = 1
     let nome: String
-    /// Texto a mostrar quando o valor é 0 ("Não").
-    var zero: String? = nil
+    /// Corre quando sais da caixa, depois de o valor estar acertado.
+    var aoSair: () -> Void = {}
+
+    @State private var texto = ""
+    @FocusState private var focado: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
-            botao("minus", ativo: valor > limites.lowerBound) {
-                valor = max(valor - passo, limites.lowerBound)
+        TextField("", text: $texto, prompt: Text("\(valor)"))
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.center)
+            .font(.body.weight(.semibold).monospacedDigit())
+            .frame(width: 64, height: 40)
+            .background(Tema.campo, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(focado ? Color.accentColor : .clear, lineWidth: 1.5)
             }
-            Text(valor == 0 && zero != nil ? zero! : "\(valor)")
-                .font(.body.weight(.semibold).monospacedDigit())
-                .frame(minWidth: 34)
-                .contentTransition(.numericText(value: Double(valor)))
-                .animation(.snappy, value: valor)
-            botao("plus", ativo: valor < limites.upperBound) {
-                valor = min(valor + passo, limites.upperBound)
+            .focused($focado)
+            .accessibilityLabel(nome)
+            .onAppear { texto = "\(valor)" }
+            .onChange(of: focado) { _, agora in
+                if agora {
+                    texto = ""
+                } else {
+                    if let n = Int(texto) { valor = min(max(n, limites.lowerBound), limites.upperBound) }
+                    texto = "\(valor)"
+                    aoSair()
+                }
             }
-        }
-        .background(Tema.campo, in: Capsule())
-        .sensoryFeedback(.selection, trigger: valor)
-        // Para o VoiceOver é um só controlo: desliza para cima ou para baixo.
-        .accessibilityElement()
-        .accessibilityLabel(nome)
-        .accessibilityValue(valor == 0 && zero != nil ? zero! : "\(valor)")
-        .accessibilityAdjustableAction { direcao in
-            switch direcao {
-            case .increment: valor = min(valor + passo, limites.upperBound)
-            case .decrement: valor = max(valor - passo, limites.lowerBound)
-            @unknown default: break
+            .onChange(of: texto) { _, novo in
+                // Só algarismos, no máximo três. Os valores válidos entram logo,
+                // para o resumo do cartão acompanhar o que escreves.
+                let limpo = String(novo.filter(\.isNumber).prefix(3))
+                if limpo != novo { texto = limpo; return }
+                if let n = Int(limpo), limites.contains(n) { valor = n }
             }
-        }
-    }
-
-    private func botao(_ simbolo: String, ativo: Bool, acao: @escaping () -> Void) -> some View {
-        Button(action: acao) {
-            Image(systemName: simbolo)
-                .font(.footnote.weight(.bold))
-                .frame(width: 40, height: 36)
-                .contentShape(Rectangle())
-        }
-        // Dentro de uma List, sem isto um toque num botão ativava todos os botões da linha.
-        .buttonStyle(.borderless)
-        .foregroundStyle(ativo ? Color.primary : Tema.texto2.opacity(0.4))
-        .disabled(!ativo)
-        .buttonRepeatBehavior(.enabled)
+            .onChange(of: valor) { _, novo in if !focado { texto = "\(novo)" } }
     }
 }
 

@@ -77,7 +77,7 @@ O menu ⋯ de cada exercício tem ver recordes, mover, trocar, remover e a calcu
 
 ## Rotinas e Histórico
 
-**`Rotinas/RotinasView.swift`** lista, cria e apaga (com confirmação). **`Rotinas/EditarRotinaView.swift`** edita. Cada exercício é um cartão (`ItemRotinaCartao`) com séries, intervalo de repetições, aquecimento, descanso e nota. O `Contador` é o botão `− 3 +`: os dois botões têm `.buttonStyle(.borderless)`, porque numa `List` uma linha com vários botões dispara-os todos ao mesmo toque se não tiverem. Depois de mover ou apagar, `renumerar` volta a escrever os `order` de 0 em diante.
+**`Rotinas/RotinasView.swift`** lista, cria e apaga (com confirmação). **`Rotinas/EditarRotinaView.swift`** edita. Cada exercício é um cartão (`ItemRotinaCartao`) com séries, intervalo de repetições, aquecimento, descanso e nota. Os números escrevem-se em caixas (`CaixaNumero`) com o teclado numérico: ao tocar, a caixa esvazia para escreveres logo, e ao sair o valor é acertado aos limites. O mínimo e o máximo das repetições validam-se ao sair da caixa: a que acabaste de escrever manda e a outra acerta-se. Numa `List`, os botões dentro de uma linha precisam de `.buttonStyle(.borderless)`, senão um toque dispara-os todos. Depois de mover ou apagar, `renumerar` volta a escrever os `order` de 0 em diante.
 
 **`Historico/HistoricoView.swift`** agrupa os treinos por mês com `Dictionary(grouping:)` e mostra o detalhe de cada um. Com Editar, corriges a data, os pesos, as repetições e o aquecimento de um treino terminado. Apagar um treino pede sempre confirmação (`confirmarApagarTreino`), porque não tem volta. `LinhaTreino` é a linha de cada treino, usada também no ecrã inicial.
 
