@@ -50,7 +50,7 @@ struct CabecalhoSeries: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(nome)
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
                 .textCase(nil)
             HStack(spacing: 8) {
                 Text("Série").frame(width: Tema.colunaNumero)
@@ -59,7 +59,7 @@ struct CabecalhoSeries: View {
                 Color.clear.frame(width: Tema.alvoMarcar, height: 1)
             }
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.secondary)
             .textCase(.uppercase)
             .accessibilityHidden(true)
         }

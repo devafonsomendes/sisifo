@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import MinhaApp
+@testable import Sisifo
 
 /// Testes ao catálogo de exercícios e ao seed loader.
 @MainActor
@@ -46,7 +46,7 @@ struct ExerciciosIniciaisTests {
         #expect(exercicios.allSatisfy { !$0.seedID.isEmpty })
     }
 
-    /// O caso do teu iPhone: já tens os 42 da versão antiga (sem seedID) e
+    /// Uma app já instalada, com exercícios da versão antiga (sem seedID) e
     /// treinos ligados a eles. Não podem aparecer em duplicado nem perder o histórico.
     @Test func atualizaAVersaoAntigaSemDuplicar() throws {
         let antigo = Exercise(name: "Supino plano com barra", muscleGroup: "Peito", equipment: "Barra")

@@ -13,6 +13,7 @@ import SwiftData
 //   3. não haja campos @Attribute(.unique).
 // É por isso que as listas são `[X]?` e existem propriedades calculadas para as ler.
 
+/// Um exercício do catálogo ou criado pela pessoa.
 @Model
 final class Exercise {
     var name: String = ""
@@ -63,6 +64,7 @@ final class Exercise {
 
 // MARK: - Plano
 
+/// Um treino planeado, por exemplo "Push".
 @Model
 final class Routine {
     var name: String = ""
@@ -80,6 +82,7 @@ final class Routine {
     }
 }
 
+/// Uma linha da rotina: que exercício, por que ordem e com que alvos.
 @Model
 final class RoutineItem {
     var order: Int = 0
@@ -100,6 +103,7 @@ final class RoutineItem {
 
 // MARK: - O que aconteceu
 
+/// Um treino feito ou a decorrer.
 @Model
 final class Workout {
     var startedAt: Date = Date.now
@@ -134,6 +138,7 @@ final class Workout {
     }
 }
 
+/// Uma série de um treino. Só conta para o histórico se `isDone` for true.
 @Model
 final class WorkoutSet {
     /// Posição do exercício dentro do treino (1.º exercício, 2.º exercício...).

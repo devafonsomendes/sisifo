@@ -57,6 +57,7 @@ struct EditarRotinaView: View {
     }
 }
 
+/// Um exercício da rotina, com os alvos: segundos se for de tempo, repetições se não.
 private struct ItemRotinaLinha: View {
     @Bindable var item: RoutineItem
 

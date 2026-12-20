@@ -14,6 +14,7 @@ enum EsquemaV1: VersionedSchema {
     }
 }
 
+/// Abre a base de dados e garante que o catálogo de exercícios está completo.
 enum BaseDeDados {
     @MainActor
     static func abrir() throws -> ModelContainer {

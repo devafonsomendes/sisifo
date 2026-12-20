@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import MinhaApp
+@testable import Sisifo
 
 /// Cada teste usa uma base de dados só em memória, vazia e independente.
 @MainActor

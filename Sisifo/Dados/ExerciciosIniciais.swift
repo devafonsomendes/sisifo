@@ -91,6 +91,7 @@ enum ExerciciosIniciais {
     }
 }
 
+/// Valores permitidos em `muscleGroup` e `equipment`, no JSON e nos ecrãs.
 enum Catalogo {
     static let musculos = ["Peito", "Costas", "Pernas", "Ombros", "Bíceps", "Tríceps", "Core"]
     static let equipamentos = ["Barra", "Halteres", "Máquina", "Cabo", "Peso do corpo", "Outro"]

@@ -12,24 +12,24 @@
 			containerPortal = A10000000000000000000009 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000006;
-			remoteInfo = MinhaApp;
+			remoteInfo = Sisifo;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000001 /* MinhaApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MinhaApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B10000000000000000000001 /* MinhaAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MinhaAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000001 /* Sisifo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sisifo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000001 /* SisifoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SisifoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000002 /* MinhaApp */ = {
+		A10000000000000000000002 /* Sisifo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MinhaApp;
+			path = Sisifo;
 			sourceTree = "<group>";
 		};
-		B10000000000000000000002 /* MinhaAppTests */ = {
+		B10000000000000000000002 /* SisifoTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MinhaAppTests;
+			path = SisifoTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -55,8 +55,8 @@
 		A10000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000002 /* MinhaApp */,
-				B10000000000000000000002 /* MinhaAppTests */,
+				A10000000000000000000002 /* Sisifo */,
+				B10000000000000000000002 /* SisifoTests */,
 				A10000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -64,8 +64,8 @@
 		A10000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000001 /* MinhaApp.app */,
-				B10000000000000000000001 /* MinhaAppTests.xctest */,
+				A10000000000000000000001 /* Sisifo.app */,
+				B10000000000000000000001 /* SisifoTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,9 +73,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000006 /* MinhaApp */ = {
+		A10000000000000000000006 /* Sisifo */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000010 /* Build configuration list for PBXNativeTarget "MinhaApp" */;
+			buildConfigurationList = A10000000000000000000010 /* Build configuration list for PBXNativeTarget "Sisifo" */;
 			buildPhases = (
 				A10000000000000000000007 /* Sources */,
 				A10000000000000000000003 /* Frameworks */,
@@ -86,18 +86,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000002 /* MinhaApp */,
+				A10000000000000000000002 /* Sisifo */,
 			);
-			name = MinhaApp;
+			name = Sisifo;
 			packageProductDependencies = (
 			);
-			productName = MinhaApp;
-			productReference = A10000000000000000000001 /* MinhaApp.app */;
+			productName = Sisifo;
+			productReference = A10000000000000000000001 /* Sisifo.app */;
 			productType = "com.apple.product-type.application";
 		};
-		B10000000000000000000006 /* MinhaAppTests */ = {
+		B10000000000000000000006 /* SisifoTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B10000000000000000000007 /* Build configuration list for PBXNativeTarget "MinhaAppTests" */;
+			buildConfigurationList = B10000000000000000000007 /* Build configuration list for PBXNativeTarget "SisifoTests" */;
 			buildPhases = (
 				B10000000000000000000005 /* Sources */,
 				B10000000000000000000003 /* Frameworks */,
@@ -109,11 +109,11 @@
 				B10000000000000000000008 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				B10000000000000000000002 /* MinhaAppTests */,
+				B10000000000000000000002 /* SisifoTests */,
 			);
-			name = MinhaAppTests;
-			productName = MinhaAppTests;
-			productReference = B10000000000000000000001 /* MinhaAppTests.xctest */;
+			name = SisifoTests;
+			productName = SisifoTests;
+			productReference = B10000000000000000000001 /* SisifoTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -135,7 +135,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A1000000000000000000000A /* Build configuration list for PBXProject "MinhaApp" */;
+			buildConfigurationList = A1000000000000000000000A /* Build configuration list for PBXProject "Sisifo" */;
 			developmentRegion = "pt-PT";
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -149,8 +149,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000006 /* MinhaApp */,
-				B10000000000000000000006 /* MinhaAppTests */,
+				A10000000000000000000006 /* Sisifo */,
+				B10000000000000000000006 /* SisifoTests */,
 			);
 		};
 /* End PBXProject section */
@@ -192,7 +192,7 @@
 /* Begin PBXTargetDependency section */
 		B10000000000000000000008 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A10000000000000000000006 /* MinhaApp */;
+			target = A10000000000000000000006 /* Sisifo */;
 			targetProxy = B10000000000000000000009 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -258,11 +258,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"MinhaApp/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"Sisifo/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Minha App";
+				INFOPLIST_KEY_CFBundleDisplayName = "Sísifo";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -272,7 +272,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.MinhaApp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.sisifo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -287,11 +287,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"MinhaApp/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"Sisifo/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Minha App";
+				INFOPLIST_KEY_CFBundleDisplayName = "Sísifo";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -301,7 +301,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.MinhaApp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.sisifo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -317,11 +317,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.MinhaAppTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.sisifo.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MinhaApp.app/MinhaApp";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sisifo.app/Sisifo";
 			};
 			name = Debug;
 		};
@@ -333,18 +333,18 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.MinhaAppTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afonsomendes.sisifo.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MinhaApp.app/MinhaApp";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sisifo.app/Sisifo";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A1000000000000000000000A /* Build configuration list for PBXProject "MinhaApp" */ = {
+		A1000000000000000000000A /* Build configuration list for PBXProject "Sisifo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000B /* Debug */,
@@ -353,7 +353,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000010 /* Build configuration list for PBXNativeTarget "MinhaApp" */ = {
+		A10000000000000000000010 /* Build configuration list for PBXNativeTarget "Sisifo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000D /* Debug */,
@@ -362,7 +362,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B10000000000000000000007 /* Build configuration list for PBXNativeTarget "MinhaAppTests" */ = {
+		B10000000000000000000007 /* Build configuration list for PBXNativeTarget "SisifoTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B10000000000000000000010 /* Debug */,

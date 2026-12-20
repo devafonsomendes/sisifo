@@ -147,6 +147,7 @@ private enum Campo: Hashable {
     case repeticoes(PersistentIdentifier)
 }
 
+/// Uma série: número, peso, repetições (ou segundos) e o botão ✓.
 private struct SerieLinha: View {
     let numero: Int
     @Bindable var serie: WorkoutSet

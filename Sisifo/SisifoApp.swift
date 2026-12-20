@@ -3,7 +3,7 @@ import SwiftData
 
 /// Ponto de entrada da app. Abre a base de dados e mostra os separadores.
 @main
-struct MinhaAppApp: App {
+struct SisifoApp: App {
     private let baseDeDados = Result { try BaseDeDados.abrir() }
 
     var body: some Scene {
