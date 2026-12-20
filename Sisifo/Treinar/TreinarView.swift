@@ -34,6 +34,7 @@ struct TreinarView: View {
     @State private var aConfigurar = false
     /// A rotina que escolheste no menu do título. nil = a sugerida (a feita há mais tempo).
     @State private var escolhida: PersistentIdentifier?
+    @State private var aDescartar: Workout?
 
     var body: some View {
         NavigationStack(path: $caminho) {
@@ -43,6 +44,11 @@ struct TreinarView: View {
                         cabecalho(rotulo: "A decorrer", titulo: aberto.title, linha: decorrer(aberto))
                         Button("Continuar treino") { caminho = NavigationPath([aberto]) }
                             .buttonStyle(.principal)
+                        // Sair do treino com a seta para trás não o termina. Sem isto, quem
+                        // começava uma rotina por engano ficava preso nela.
+                        Button("Descartar e escolher outra rotina", role: .destructive) { aDescartar = aberto }
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     } else if let rotina = deHoje {
                         cabecalho(rotulo: hoje, titulo: rotina.name, linha: resumo(rotina), escolher: true)
                         ListaExercicios(rotina: rotina, unidade: unidade)
@@ -83,6 +89,27 @@ struct TreinarView: View {
             }
             .onAppear { AtividadeTreino.arrumar(emCurso: abertos.first) }
             .alertaErro($erro)
+            .confirmationDialog(
+                "Descartar o treino?", isPresented: Binding(get: { aDescartar != nil }, set: { if !$0 { aDescartar = nil } }),
+                titleVisibility: .visible, presenting: aDescartar
+            ) { treino in
+                Button("Descartar treino", role: .destructive) { descartar(treino) }
+            } message: { treino in
+                let feitas = treino.doneSets.count
+                Text(feitas == 0
+                     ? "Ainda não marcaste nenhuma série, por isso não perdes nada."
+                     : "Perdes as \(feitas) séries que já marcaste.")
+            }
+        }
+    }
+
+    private func descartar(_ treino: Workout) {
+        do {
+            AvisoDescanso.cancelar()
+            AtividadeTreino.terminar()
+            try GestorTreino(context: context).descartar(treino)
+        } catch {
+            erro = error.localizedDescription
         }
     }
 
