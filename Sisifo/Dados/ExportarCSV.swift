@@ -1,9 +1,10 @@
 import Foundation
 
-/// Converte os treinos num CSV: uma linha por série feita.
+/// Converte os treinos num CSV: uma linha por série feita. Serve para folhas de cálculo;
+/// a cópia de segurança que volta a entrar na app é a CopiaSeguranca (JSON).
 /// É uma função pura (só recebe dados e devolve texto) para ser fácil de testar.
 enum ExportarCSV {
-    static let cabecalho = "data,treino,exercicio,serie,peso_kg,repeticoes,segundos"
+    static let cabecalho = "data,treino,exercicio,serie,peso_kg,repeticoes,segundos,aquecimento"
 
     static func texto(_ treinos: [Workout]) -> String {
         var linhas = [cabecalho]
@@ -21,6 +22,7 @@ enum ExportarCSV {
                         serie.weightKg.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))),
                         "\(serie.reps)",
                         "\(serie.durationSeconds)",
+                        serie.isWarmup ? "sim" : "nao",
                     ].joined(separator: ","))
                 }
             }

@@ -33,7 +33,7 @@ struct ExportarCSVTests {
         #expect(linhas.count == 2)
         #expect(linhas[0] == Substring(ExportarCSV.cabecalho))
         // A vírgula do nome obriga a aspas; o peso leva ponto, não vírgula.
-        #expect(linhas[1] == "1970-01-01T00:00:00Z,Push,\"Supino, plano\",1,62.5,10,0")
+        #expect(linhas[1] == "1970-01-01T00:00:00Z,Push,\"Supino, plano\",1,62.5,10,0,nao")
     }
 
     @Test func aspasDentroDoTextoSaoDuplicadas() {
