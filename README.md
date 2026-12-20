@@ -31,7 +31,7 @@ It is also how I am learning native iOS development, so the code favours clarity
 ## Features
 
 - **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
-- **152 built-in exercises**, searchable in Portuguese or English and filtered by muscle group, plus your own. Each built-in one has its own vector pictogram.
+- **189 built-in exercises**, including cardio machines, searchable in Portuguese or English or by gym slang ("fly na máquina", "t-bar", "mesa flexora"), filtered by muscle group, plus your own. Each built-in one has its own vector pictogram.
 - **Today at a glance.** The home screen suggests the routine you have not done for the longest, with your week, workouts and volume this month, streak and your last three workouts.
 - **Routines** with ordering, target sets and reps.
 - **Timed sets** for exercises such as planks, logged in seconds instead of reps.
@@ -68,6 +68,7 @@ Sisifo/
 ├── Pictogramas   Vector pictograms, one per exercise id
 └── ContentView   Three tabs
 SisifoTests/      Rules, seed data and schema tests
+ferramentas/      Python generator for the pictograms
 ```
 
 ```mermaid
@@ -88,7 +89,7 @@ Key decisions:
 
 ## Tests
 
-18 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
+19 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
 
 ## Getting started
 

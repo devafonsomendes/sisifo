@@ -12,14 +12,15 @@ struct AberturaView: View {
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
     @State private var cheia = false
 
-    /// Mesma medida que o logo do ecrã de arranque (o PNG tem 96 pt).
+    /// Largura do logo (o desenho do Sorriso, sem o quadrado do ícone): 96 × 54 pt.
+    /// Preto no modo claro e branco no escuro, com duas versões em Assets.xcassets.
     private let ladoLogo: CGFloat = 96
 
     var body: some View {
         ZStack {
             Color("FundoAbertura")
             Image("Logo")
-                .overlay(alignment: .bottom) { barra.offset(y: 44) }
+                .overlay(alignment: .bottom) { barra.offset(y: 40) }
         }
         // O ecrã de arranque centra o logo no ecrã todo, não na área segura.
         .ignoresSafeArea()

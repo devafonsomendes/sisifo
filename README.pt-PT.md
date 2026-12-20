@@ -24,7 +24,7 @@ Queria um registo de treino que não atrapalhasse. As apps conhecidas são boas,
 ## O que faz
 
 - **Séries pré-preenchidas** com o peso e as repetições do último treino terminado desse exercício, ou com os alvos da rotina se não houver.
-- **152 exercícios incluídos**, com pesquisa em português ou inglês e filtro por músculo, e criação de exercícios próprios. Cada exercício incluído tem o seu pictograma.
+- **189 exercícios incluídos**, com máquinas de cardio, pesquisa em português, inglês ou pelos nomes do ginásio ("fly na máquina", "t-bar", "mesa flexora"), filtro por músculo, e criação de exercícios próprios. Cada exercício incluído tem o seu pictograma.
 - **O dia num relance.** O ecrã inicial sugere a rotina feita há mais tempo e mostra a semana, os treinos e o volume do mês, as semanas seguidas e os três últimos treinos.
 - **Rotinas** com ordem, séries e repetições alvo.
 - **Séries por tempo** em exercícios como a prancha, registadas em segundos.
@@ -50,7 +50,7 @@ SwiftUI e SwiftData, sem dependências externas, iPhone com iOS 17 ou mais recen
 
 ## Testes
 
-18 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
+19 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, pesquisa por sinónimos, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
 
 ## Correr
 

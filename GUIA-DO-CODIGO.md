@@ -32,7 +32,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Dados/BaseDeDados.swift`** abre a base de dados e dá uma versão ao modelo. Campos novos com valor por defeito não precisam de mais nada: o SwiftData atualiza sozinho os dados já guardados. Para mudanças que ele não adivinha, crias um `EsquemaV2` e um plano de migração.
 
-**`Dados/ExerciciosIniciais.swift`** lê `exercicios.json` em cada arranque e acrescenta os exercícios que faltarem, sem tocar nos teus. Correr duas vezes dá o mesmo que correr uma (é idempotente). Reconhece cada exercício pelo `id` do JSON, por isso nunca mudes um `id`. `Decodable` faz o Swift converter o JSON em structs sem escreveres o parser.
+**`Dados/ExerciciosIniciais.swift`** lê `exercicios.json` em cada arranque e acrescenta os exercícios que faltarem, sem tocar nos teus. Correr duas vezes dá o mesmo que correr uma (é idempotente). O campo `aliases` do JSON guarda outros nomes por que se procura cada exercício ("voador", "fly na máquina"); não vai para a base de dados, e `Sinonimos` lê-o só para a pesquisa. Reconhece cada exercício pelo `id` do JSON, por isso nunca mudes um `id`. `Decodable` faz o Swift converter o JSON em structs sem escreveres o parser.
 
 **`Dados/ExerciseKind.swift`** diz como se regista cada exercício: peso e repetições, peso do corpo ou tempo. Nos de tempo, a série usa `durationSeconds` e `reps` fica a 0. Na base de dados guarda-se o texto (`kindRaw`) e o código usa o enum (`kind`).
 
@@ -65,7 +65,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`SisifoApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores, com a aparência escolhida nas Definições (`.preferredColorScheme`) e, no arranque, o ecrã de abertura por cima.
 
-**`Abertura/AberturaView.swift`** é esse ecrã: o logo e uma barra que enche em 0,55 s. Não atrasa nada, porque os separadores carregam por baixo ao mesmo tempo. Antes dele, o iOS mostra o ecrã de arranque, definido em `Sisifo-Info.plist` (a cor `FundoAbertura` e a imagem `Logo`); a abertura desenha o mesmo logo no mesmo sítio, e a passagem não se vê. Com "Reduzir movimento" ligado no iPhone, a barra não anda. Se mudares o logo e o simulador continuar a mostrar o antigo ao abrir, é a cache do ecrã de arranque: o iOS guarda uma fotografia dele.
+**`Abertura/AberturaView.swift`** é esse ecrã: o logo e uma barra que enche em 0,55 s. Não atrasa nada, porque os separadores carregam por baixo ao mesmo tempo. Antes dele, o iOS mostra o ecrã de arranque, definido em `Sisifo-Info.plist` (a cor `FundoAbertura` e a imagem `Logo`); a abertura desenha o mesmo logo no mesmo sítio. O logo é só o desenho do Sorriso, sem o quadrado do ícone, com uma versão preta para o modo claro e uma branca para o escuro, e a passagem não se vê. Com "Reduzir movimento" ligado no iPhone, a barra não anda. Se mudares o logo e o simulador continuar a mostrar o antigo ao abrir, é a cache do ecrã de arranque: o iOS guarda uma fotografia dele.
 
 **`Definicoes/DefinicoesView.swift`** é uma `Form`, o componente da Apple para ecrãs de definições. Cada controlo está ligado a um `@AppStorage`, por isso mudar um valor guarda-o logo e atualiza os outros ecrãs que o leem. O botão de exportar usa `ShareLink` com `FicheiroCSV`, que segue o protocolo `Transferable`: o ficheiro só é escrito quando escolhes para onde o mandar.
 
@@ -77,11 +77,11 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 2. `.vidroCapsula()` usa `if #available(iOS 26, *)`: Liquid Glass nos iPhones com iOS 26, um material desfocado nos mais antigos. O vidro fica só nos controlos que flutuam; o conteúdo é plano.
 3. `Pictograma` empilha duas imagens em modo *template*, ou seja, sem cor própria: o corpo fica com a cor do texto e o equipamento com a cor de destaque. O modo escuro funciona sem imagens extra.
 
-**`Pictogramas.xcassets`** tem os desenhos dos 152 exercícios. O nome de cada imagem é o `id` do exercício em `exercicios.json` (`prancha`), mais `-equip` para o equipamento. Os exercícios criados por ti mostram um haltere.
+**`Pictogramas.xcassets`** tem os desenhos dos 189 exercícios. O nome de cada imagem é o `id` do exercício em `exercicios.json` (`prancha`), mais `-equip` para o equipamento. Não se desenham à mão: saem de `ferramentas/pictogramas/`, um gerador em Python. Cada pose é uma função em `poses.py` que monta a figura com ângulos das articulações (`figura.py` faz as contas de trigonometria). Para acrescentar um exercício: escreve-o no JSON, cria a pose com o mesmo `id` e corre `python3 ferramentas/pictogramas/exportar.py`. Os desenhos antigos saem iguais byte a byte, por isso o git só mostra os novos. Os exercícios criados por ti mostram um haltere.
 
 ## Testes
 
-**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo e confirma que todos os exercícios têm pictograma. **`SisifoTests/ExportarCSVTests.swift`** confirma que o CSV só leva as séries feitas e respeita as regras do formato. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
+**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo, a pesquisa por sinónimos e confirma que todos os exercícios têm pictograma. **`SisifoTests/ExportarCSVTests.swift`** confirma que o CSV só leva as séries feitas e respeita as regras do formato. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
 
 ## Para praticares
 

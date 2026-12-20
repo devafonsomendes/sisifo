@@ -14,9 +14,7 @@ struct EscolherExercicioView: View {
     private var filtrados: [Exercise] {
         exercicios.filter { ex in
             (musculo == nil || ex.muscleGroup == musculo)
-                && (pesquisa.isEmpty
-                    || ex.name.localizedStandardContains(pesquisa)
-                    || ex.nameEn.localizedStandardContains(pesquisa))
+                && (pesquisa.isEmpty || Sinonimos.corresponde(ex, a: pesquisa))
         }
     }
 

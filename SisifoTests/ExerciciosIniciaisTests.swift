@@ -45,6 +45,16 @@ struct ExerciciosIniciaisTests {
         }
     }
 
+    /// Os nomes que se dizem no ginásio também têm de encontrar o exercício.
+    @Test func pesquisaPorSinonimos() throws {
+        try ExerciciosIniciais.carregarSeNecessario(em: context)
+        let ids = { (texto: String) in Set(try self.todos().filter { Sinonimos.corresponde($0, a: texto) }.map(\.seedID)) }
+        #expect(try ids("fly na máquina").contains("peck-deck"))
+        #expect(try ids("fly na polia").isSuperset(of: ["crossover-cabo", "fly-polia-media"]))
+        #expect(try ids("t-bar").isSuperset(of: ["remada-t", "remada-t-apoiada"]))
+        #expect(try ids("supino").contains("supino-plano-barra"))
+    }
+
     @Test func carregarDuasVezesNaoDuplica() throws {
         let total = try ExerciciosIniciais.lerCatalogo().count
         try ExerciciosIniciais.carregarSeNecessario(em: context)
@@ -92,7 +102,7 @@ struct ExerciciosIniciaisTests {
     @Test func naoSobrescreveOQueJaFoiPreenchido() throws {
         let item = ExerciciosIniciais.Item(
             id: "x", name: "X", nameEn: "X en", muscleGroup: "Peito",
-            secondaryMuscles: ["Ombros"], equipment: "Barra", kind: .time
+            secondaryMuscles: ["Ombros"], equipment: "Barra", kind: .time, aliases: nil
         )
         try ExerciciosIniciais.sincronizar([item], em: context)
         let x = try #require(try todos().first)

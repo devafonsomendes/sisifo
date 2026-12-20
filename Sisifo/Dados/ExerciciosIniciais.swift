@@ -26,6 +26,9 @@ enum ExerciciosIniciais {
         let secondaryMuscles: [String]?
         let equipment: String
         let kind: ExerciseKind?
+        /// Outros nomes por que se procura o exercício ("fly na máquina" → Peck deck).
+        /// Não ficam na base de dados: só servem a pesquisa, e assim mudam com o JSON.
+        let aliases: [String]?
     }
 
     static func lerCatalogo(bundle: Bundle = .main) throws -> [Item] {
@@ -91,8 +94,26 @@ enum ExerciciosIniciais {
     }
 }
 
+/// Sinónimos de pesquisa, por `seedID`, lidos do JSON uma vez quando são precisos.
+enum Sinonimos {
+    static let porSeed: [String: [String]] = {
+        let itens = (try? ExerciciosIniciais.lerCatalogo()) ?? []
+        return Dictionary(
+            itens.compactMap { item in item.id.map { ($0, item.aliases ?? []) } },
+            uniquingKeysWith: { primeiro, _ in primeiro }
+        )
+    }()
+
+    /// `true` se o texto aparece no nome, no nome em inglês ou num sinónimo.
+    static func corresponde(_ ex: Exercise, a texto: String) -> Bool {
+        ex.name.localizedStandardContains(texto)
+            || ex.nameEn.localizedStandardContains(texto)
+            || (porSeed[ex.seedID] ?? []).contains { $0.localizedStandardContains(texto) }
+    }
+}
+
 /// Valores permitidos em `muscleGroup` e `equipment`, no JSON e nos ecrãs.
 enum Catalogo {
-    static let musculos = ["Peito", "Costas", "Pernas", "Ombros", "Bíceps", "Tríceps", "Core"]
+    static let musculos = ["Peito", "Costas", "Pernas", "Ombros", "Bíceps", "Tríceps", "Antebraço", "Core", "Cardio"]
     static let equipamentos = ["Barra", "Halteres", "Máquina", "Cabo", "Peso do corpo", "Outro"]
 }
