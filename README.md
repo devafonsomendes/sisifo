@@ -1,3 +1,5 @@
+<img src="docs/icone.png" width="96" alt="Sísifo icon: a smile-shaped track with a stone rolling in it">
+
 # Sísifo
 
 *"One must imagine Sisyphus happy."* (Camus)
@@ -14,9 +16,10 @@
 [Português](README.pt-PT.md)
 
 <p>
-  <img src="docs/treino.png" width="240" alt="Active workout: one set done, rest timer counting down">
-  <img src="docs/rotina.png" width="240" alt="Editing a routine">
-  <img src="docs/historico.png" width="240" alt="Workout history grouped by month">
+  <img src="docs/inicio.png" width="200" alt="Home screen suggesting today's routine">
+  <img src="docs/treino.png" width="200" alt="Active workout: one set done, rest timer counting down">
+  <img src="docs/rotina.png" width="200" alt="Editing a routine">
+  <img src="docs/historico.png" width="200" alt="Workout history grouped by month">
 </p>
 
 ## Why
@@ -28,7 +31,8 @@ It is also how I am learning native iOS development, so the code favours clarity
 ## Features
 
 - **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
-- **152 built-in exercises**, searchable in Portuguese or English and filtered by muscle group, plus your own.
+- **152 built-in exercises**, searchable in Portuguese or English and filtered by muscle group, plus your own. Each built-in one has its own vector pictogram.
+- **Today at a glance.** The home screen suggests the routine you have not done for the longest, with your week, monthly volume and streak.
 - **Routines** with ordering, target sets and reps.
 - **Timed sets** for exercises such as planks, logged in seconds instead of reps.
 - **Crash-proof workouts.** An active workout lives in the database from the first second, so closing the app mid-session loses nothing.
@@ -55,7 +59,8 @@ Sisifo/
 ├── Treinar/      Start screen, active workout, exercise picker, GestorTreino (rules)
 ├── Rotinas/      Routine list and editor
 ├── Historico/    History and workout detail
-├── Tema.swift    Colours, sizes and fonts
+├── Tema.swift    Design system: colours, sizes, fonts, shared views
+├── Pictogramas   Vector pictograms, one per exercise id
 └── ContentView   Three tabs
 SisifoTests/      Rules, seed data and schema tests
 ```
@@ -78,11 +83,11 @@ Key decisions:
 
 ## Tests
 
-15 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, kg/lb round-trips, and the schema staying CloudKit-compatible.
+16 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, kg/lb round-trips, and the schema staying CloudKit-compatible.
 
 ## Getting started
 
-Requires Xcode 16 or later.
+Requires Xcode 26 or later (the app uses Liquid Glass where available and still runs on iOS 17).
 
 ```bash
 git clone https://github.com/devafonsomendes/sisifo.git

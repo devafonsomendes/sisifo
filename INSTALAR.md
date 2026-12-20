@@ -1,6 +1,6 @@
 # Instalar e correr no iPhone
 
-Precisas de um Mac com Xcode 16 ou mais recente e de um iPhone com iOS 17 ou mais recente.
+Precisas de um Mac com Xcode 26 ou mais recente e de um iPhone com iOS 17 ou mais recente.
 
 ## 1. Abrir no Xcode
 1. No Finder, abre a pasta do projeto e faz duplo clique em `Sisifo.xcodeproj`.
@@ -30,7 +30,7 @@ No topo da janela, ao lado do botão ▶, escolhe um iPhone (ex.: "iPhone 16") e
 
 ## 6. Mudar o nome e o ícone
 - **Nome que aparece debaixo do ícone:** TARGETS > Sisifo > Build Settings > procura "Display Name" e muda "Sísifo".
-- **Ícone:** arrasta uma imagem 1024×1024 PNG para `Assets.xcassets` > AppIcon.
+- **Ícone:** está em `Assets.xcassets` > AppIcon, em três versões (claro, escuro e tinted). Para o mudares, substitui os PNG de 1024×1024.
 
 ## Problemas comuns
 - *"Untrusted Developer"* no iPhone: passo 5.4.

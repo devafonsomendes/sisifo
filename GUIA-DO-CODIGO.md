@@ -42,7 +42,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Treinar/GestorTreino.swift`** tem as regras: iniciar, preencher, marcar, terminar. Não sabe nada de ecrãs, e é por isso que dá para testar. É o ficheiro mais importante para perceberes bem. Repara em `ultimasSeries(de:)`: "o que fiz da última vez" é uma consulta, não um campo guardado, para nunca haver dois valores a discordar. Percorre os treinos do mais recente para o mais antigo, O(n) no número de treinos, o que chega bem para anos de uso pessoal.
 
-**`Treinar/TreinarView.swift`** é o ecrã inicial. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada.
+**`Treinar/TreinarView.swift`** é o ecrã inicial. Sugere a rotina feita há mais tempo e mostra a semana, o volume do mês e as semanas seguidas. Nada disto é guardado: é tudo calculado a partir dos treinos que o `@Query` devolve. A ligação entre treino e rotina faz-se pelo nome, por isso mudar o nome a uma rotina faz a app esquecer quando a fizeste pela última vez. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada.
 
 **`Treinar/TreinoAtivoView.swift`** é o ecrã principal. Quatro decisões para reparares:
 
@@ -63,11 +63,19 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`SisifoApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores.
 
-**`Tema.swift`** junta as cores, medidas e tipos de letra, para não estarem espalhados pelos ecrãs. A cor de destaque vem de `AccentColor`, em `Assets.xcassets`.
+## Aspeto
+
+**`Tema.swift`** é o sistema de design da app num só sítio: cores, medidas, tipos de letra e peças reutilizáveis. Se um valor aparece em dois ecrãs, vem daqui. A cor de destaque (azul Egeu) vem de `AccentColor`, em `Assets.xcassets`. Três coisas para reparares:
+
+1. `.fundoSobrio()`, `.rotulo()` e `.vidroCapsula()` são funções numa `extension View`. É assim que em SwiftUI se dá um nome a um conjunto de modificadores que se repete.
+2. `.vidroCapsula()` usa `if #available(iOS 26, *)`: Liquid Glass nos iPhones com iOS 26, um material desfocado nos mais antigos. O vidro fica só nos controlos que flutuam; o conteúdo é plano.
+3. `Pictograma` empilha duas imagens em modo *template*, ou seja, sem cor própria: o corpo fica com a cor do texto e o equipamento com a cor de destaque. O modo escuro funciona sem imagens extra.
+
+**`Pictogramas.xcassets`** tem os desenhos dos 152 exercícios. O nome de cada imagem é o `id` do exercício em `exercicios.json` (`prancha`), mais `-equip` para o equipamento. Os exercícios criados por ti mostram um haltere.
 
 ## Testes
 
-**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
+**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo e confirma que todos os exercícios têm pictograma. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
 
 ## Para praticares
 

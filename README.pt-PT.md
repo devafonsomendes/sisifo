@@ -1,3 +1,5 @@
+<img src="docs/icone.png" width="96" alt="Ícone do Sísifo: uma pista em forma de sorriso com uma pedra a rolar">
+
 # Sísifo
 
 *"Temos de imaginar Sísifo feliz."* (Camus)
@@ -7,9 +9,10 @@
 [English](README.md)
 
 <p>
-  <img src="docs/treino.png" width="240" alt="Treino ativo, com uma série feita e o descanso a contar">
-  <img src="docs/rotina.png" width="240" alt="Editar uma rotina">
-  <img src="docs/historico.png" width="240" alt="Histórico de treinos">
+  <img src="docs/inicio.png" width="200" alt="Ecrã inicial com a rotina sugerida">
+  <img src="docs/treino.png" width="200" alt="Treino ativo, com uma série feita e o descanso a contar">
+  <img src="docs/rotina.png" width="200" alt="Editar uma rotina">
+  <img src="docs/historico.png" width="200" alt="Histórico de treinos">
 </p>
 
 ## Porquê
@@ -21,7 +24,8 @@ Queria um registo de treino que não atrapalhasse. As apps conhecidas são boas,
 ## O que faz
 
 - **Séries pré-preenchidas** com o peso e as repetições do último treino terminado desse exercício, ou com os alvos da rotina se não houver.
-- **152 exercícios incluídos**, com pesquisa em português ou inglês e filtro por músculo, e criação de exercícios próprios.
+- **152 exercícios incluídos**, com pesquisa em português ou inglês e filtro por músculo, e criação de exercícios próprios. Cada exercício incluído tem o seu pictograma.
+- **O dia num relance.** O ecrã inicial sugere a rotina feita há mais tempo e mostra a semana, o volume do mês e as semanas seguidas.
 - **Rotinas** com ordem, séries e repetições alvo.
 - **Séries por tempo** em exercícios como a prancha, registadas em segundos.
 - **Treinos que não se perdem.** Um treino a decorrer está na base de dados desde o primeiro segundo; fechar a app a meio não perde nada.
@@ -43,11 +47,11 @@ SwiftUI e SwiftData, sem dependências externas, iPhone com iOS 17 ou mais recen
 
 ## Testes
 
-15 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, conversão kg/lb e compatibilidade com o CloudKit.
+16 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, conversão kg/lb e compatibilidade com o CloudKit.
 
 ## Correr
 
-Precisa de Xcode 16 ou mais recente. Abre `Sisifo.xcodeproj` e carrega em ⌘R; os testes correm com ⌘U. Para instalar num iPhone, vê [INSTALAR.md](INSTALAR.md).
+Precisa de Xcode 26 ou mais recente (usa Liquid Glass onde existe, e continua a correr no iOS 17). Abre `Sisifo.xcodeproj` e carrega em ⌘R; os testes correm com ⌘U. Para instalar num iPhone, vê [INSTALAR.md](INSTALAR.md).
 
 ## A seguir
 
