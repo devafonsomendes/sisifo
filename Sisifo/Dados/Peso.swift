@@ -29,4 +29,9 @@ enum UnidadePeso: String, CaseIterable, Identifiable {
 enum Preferencias {
     static let unidade = "unidadePeso"
     static let descanso = "segundosDescanso"
+    static let descansoAutomatico = "descansoAutomatico"
+    static let vibrar = "vibrarFimDescanso"
+    static let aparencia = "aparencia"
+    static let abertura = "mostrarAbertura"
 }
+

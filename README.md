@@ -32,13 +32,16 @@ It is also how I am learning native iOS development, so the code favours clarity
 
 - **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
 - **152 built-in exercises**, searchable in Portuguese or English and filtered by muscle group, plus your own. Each built-in one has its own vector pictogram.
-- **Today at a glance.** The home screen suggests the routine you have not done for the longest, with your week, monthly volume and streak.
+- **Today at a glance.** The home screen suggests the routine you have not done for the longest, with your week, workouts and volume this month, streak and your last three workouts.
 - **Routines** with ordering, target sets and reps.
 - **Timed sets** for exercises such as planks, logged in seconds instead of reps.
 - **Crash-proof workouts.** An active workout lives in the database from the first second, so closing the app mid-session loses nothing.
 - **Rest timer** that stays correct in the background (it stores the end time, not the seconds left).
 - **History** by month, with duration and total volume.
 - **kg or lb**, stored internally in kg.
+- **Settings** for units, rest length, auto-starting the rest timer, haptics, light/dark appearance and the opening animation.
+- **CSV export** of every logged set, to keep a backup or analyse in a spreadsheet.
+- **Quick opening screen.** The logo and a thin bar that fills in about half a second, drawn over the system launch screen so the handover does not show.
 
 ## Tech stack
 
@@ -55,10 +58,12 @@ It is also how I am learning native iOS development, so the code favours clarity
 
 ```
 Sisifo/
-├── Dados/        SwiftData models, store setup, seed data (exercicios.json), kg/lb conversion
+├── Dados/        SwiftData models, store setup, seed data (exercicios.json), kg/lb conversion, CSV export
 ├── Treinar/      Start screen, active workout, exercise picker, GestorTreino (rules)
 ├── Rotinas/      Routine list and editor
 ├── Historico/    History and workout detail
+├── Definicoes/   Settings, appearance
+├── Abertura/     Opening screen
 ├── Tema.swift    Design system: colours, sizes, fonts, shared views
 ├── Pictogramas   Vector pictograms, one per exercise id
 └── ContentView   Three tabs
@@ -83,7 +88,7 @@ Key decisions:
 
 ## Tests
 
-16 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, kg/lb round-trips, and the schema staying CloudKit-compatible.
+18 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
 
 ## Getting started
 
@@ -109,7 +114,7 @@ To install on your own iPhone with a free Apple ID, see [INSTALAR.md](INSTALAR.m
 - [x] Exercises, routines, active workout with pre-filled sets, history
 - [ ] Per-exercise progression rule ("add 2.5 kg when all sets hit 12 reps")
 - [ ] Charts and personal records (Swift Charts)
-- [ ] CSV export
+- [x] CSV export
 - [ ] Rest timer Live Activity and a next-workout widget
 - [ ] iCloud sync
 

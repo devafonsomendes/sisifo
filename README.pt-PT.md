@@ -25,13 +25,16 @@ Queria um registo de treino que não atrapalhasse. As apps conhecidas são boas,
 
 - **Séries pré-preenchidas** com o peso e as repetições do último treino terminado desse exercício, ou com os alvos da rotina se não houver.
 - **152 exercícios incluídos**, com pesquisa em português ou inglês e filtro por músculo, e criação de exercícios próprios. Cada exercício incluído tem o seu pictograma.
-- **O dia num relance.** O ecrã inicial sugere a rotina feita há mais tempo e mostra a semana, o volume do mês e as semanas seguidas.
+- **O dia num relance.** O ecrã inicial sugere a rotina feita há mais tempo e mostra a semana, os treinos e o volume do mês, as semanas seguidas e os três últimos treinos.
 - **Rotinas** com ordem, séries e repetições alvo.
 - **Séries por tempo** em exercícios como a prancha, registadas em segundos.
 - **Treinos que não se perdem.** Um treino a decorrer está na base de dados desde o primeiro segundo; fechar a app a meio não perde nada.
 - **Temporizador de descanso** que continua certo em segundo plano.
 - **Histórico** por mês, com duração e volume total.
 - **kg ou lb**, guardado sempre em kg.
+- **Definições** para a unidade, a duração do descanso, começar o descanso sozinho, vibração, aparência clara ou escura e a animação de abertura.
+- **Exportar para CSV** todas as séries registadas, como cópia de segurança ou para analisar numa folha de cálculo.
+- **Abertura rápida.** O logo e uma barra fina que enche em cerca de meio segundo, desenhados por cima do ecrã de arranque do iOS para a passagem não se notar.
 
 ## Tecnologia
 
@@ -47,7 +50,7 @@ SwiftUI e SwiftData, sem dependências externas, iPhone com iOS 17 ou mais recen
 
 ## Testes
 
-16 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, conversão kg/lb e compatibilidade com o CloudKit.
+18 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
 
 ## Correr
 
@@ -58,7 +61,7 @@ Precisa de Xcode 26 ou mais recente (usa Liquid Glass onde existe, e continua a 
 - [x] Exercícios, rotinas, treino ativo com séries preenchidas, histórico
 - [ ] Progressão automática por exercício
 - [ ] Gráficos de evolução e recordes
-- [ ] Exportar para CSV
+- [x] Exportar para CSV
 - [ ] Live Activity do descanso e widget do próximo treino
 - [ ] Sincronização iCloud
 

@@ -24,7 +24,7 @@ struct HistoricoView: View {
                 ForEach(meses, id: \.mes) { grupo in
                     Section {
                         ForEach(grupo.treinos) { treino in
-                            NavigationLink(value: treino) { linha(treino) }
+                            NavigationLink(value: treino) { LinhaTreino(treino: treino, unidade: unidade) }
                                 .swipeActions(allowsFullSwipe: false) {
                                     Button("Apagar", role: .destructive) { context.delete(treino) }
                                 }
@@ -52,8 +52,15 @@ struct HistoricoView: View {
         }
     }
 
-    /// Dia do mês em grande à esquerda, como numa agenda; volume à direita.
-    private func linha(_ treino: Workout) -> some View {
+}
+
+/// Uma linha de treino: dia do mês em grande à esquerda, como numa agenda; volume à direita.
+/// Usada no Histórico e nos últimos treinos do separador Treinar.
+struct LinhaTreino: View {
+    let treino: Workout
+    let unidade: UnidadePeso
+
+    var body: some View {
         HStack(spacing: 14) {
             VStack(spacing: 0) {
                 Text(treino.startedAt.formatted(.dateTime.day()))

@@ -2,8 +2,11 @@ import SwiftUI
 import SwiftData
 
 /// Separador "Treinar": a rotina de hoje, em grande, com os exercícios e um botão.
-/// Por baixo, a semana e dois números. Sem cartões: o ecrã é uma página.
+/// Por baixo, a semana, três números e os últimos treinos. Sem cartões: o ecrã é uma página.
 struct TreinarView: View {
+    /// Muda para o separador Histórico (o ContentView é que sabe dos separadores).
+    var verHistorico: () -> Void = {}
+
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var abertos: [Workout]
@@ -12,12 +15,14 @@ struct TreinarView: View {
     @Query(sort: \Routine.name) private var rotinas: [Routine]
 
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
-    @AppStorage(Preferencias.descanso) private var descanso = 90
     /// Tamanho do título grande. @ScaledMetric faz-o crescer com o Dynamic Type.
     @ScaledMetric(relativeTo: .largeTitle) private var tamanhoTitulo: CGFloat = 52
 
-    @State private var caminho: [Workout] = []
+    /// NavigationPath e não [Workout]: daqui abrem-se dois ecrãs diferentes
+    /// (o treino a decorrer e o detalhe de um treino antigo).
+    @State private var caminho = NavigationPath()
     @State private var erro: String?
+    @State private var aConfigurar = false
 
     var body: some View {
         NavigationStack(path: $caminho) {
@@ -25,7 +30,7 @@ struct TreinarView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     if let aberto = abertos.first {
                         cabecalho(rotulo: "A decorrer", titulo: aberto.title, linha: decorrer(aberto))
-                        Button("Continuar treino") { caminho = [aberto] }
+                        Button("Continuar treino") { caminho = NavigationPath([aberto]) }
                             .buttonStyle(.principal)
                     } else if let rotina = proxima {
                         cabecalho(rotulo: hoje, titulo: rotina.name, linha: resumo(rotina))
@@ -45,6 +50,7 @@ struct TreinarView: View {
                     }
                     Semana(dias: diasTreinados)
                     numeros
+                    if !terminados.isEmpty { ultimos }
                     if abertos.isEmpty && !outras.isEmpty { listaOutras }
                 }
                 .padding(.horizontal, Tema.margem)
@@ -56,6 +62,8 @@ struct TreinarView: View {
             .navigationDestination(for: Workout.self) { treino in
                 TreinoAtivoView(treino: treino) { erro = $0.localizedDescription }
             }
+            .navigationDestination(for: TreinoAntigo.self) { DetalheTreinoView(treino: $0.treino) }
+            .sheet(isPresented: $aConfigurar) { DefinicoesView() }
             .alertaErro($erro)
         }
     }
@@ -80,18 +88,9 @@ struct TreinarView: View {
         .padding(.top, 12)
     }
 
-    /// As definições ficam num botão de vidro, como os da barra de navegação.
+    /// As definições abrem numa folha; o botão é de vidro, como os da barra de navegação.
     private var definicoes: some View {
-        Menu {
-            Picker("Unidade de peso", selection: $unidade) {
-                ForEach(UnidadePeso.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.menu)
-            Picker("Descanso", selection: $descanso) {
-                ForEach([30, 60, 90, 120, 180], id: \.self) { Text("\($0) segundos").tag($0) }
-            }
-            .pickerStyle(.menu)
-        } label: {
+        Button { aConfigurar = true } label: {
             Image(systemName: "gearshape")
                 .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
@@ -104,13 +103,44 @@ struct TreinarView: View {
 
     private var numeros: some View {
         HStack(alignment: .top, spacing: 0) {
+            Numero(valor: "\(treinosMes)", unidade: "", legenda: treinosMes == 1 ? "treino este mês" : "treinos este mês")
+            Rectangle().fill(Tema.linha).frame(width: 1).padding(.horizontal, 12)
             Numero(valor: volumeMes.valor, unidade: volumeMes.unidade, legenda: "volume este mês")
-            Rectangle().fill(Tema.linha).frame(width: 1).padding(.horizontal, 14)
+            Rectangle().fill(Tema.linha).frame(width: 1).padding(.horizontal, 12)
             Numero(valor: "\(semanasSeguidas)", unidade: "sem.", legenda: "seguidas a treinar")
         }
         .fixedSize(horizontal: false, vertical: true)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.top, 14)
+        .overlay(alignment: .top) { Rectangle().fill(Tema.linha).frame(height: 1) }
+    }
+
+    /// Os três treinos mais recentes; um toque abre o detalhe, como no Histórico.
+    private var ultimos: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Últimos treinos").rotulo()
+                Spacer()
+                Button("Ver tudo", action: verHistorico)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            .padding(.top, 4)
+            ForEach(terminados.prefix(3)) { treino in
+                NavigationLink(value: TreinoAntigo(treino: treino)) {
+                    HStack {
+                        LinhaTreino(treino: treino, unidade: unidade)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Tema.texto2)
+                    }
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Rectangle().fill(Tema.linha).frame(height: 1)
+            }
+        }
         .overlay(alignment: .top) { Rectangle().fill(Tema.linha).frame(height: 1) }
     }
 
@@ -194,6 +224,10 @@ struct TreinarView: View {
         return conta
     }
 
+    private var treinosMes: Int {
+        terminados.filter { Calendar.current.isDate($0.startedAt, equalTo: .now, toGranularity: .month) }.count
+    }
+
     /// Em kg, passa a toneladas a partir de 10 000, para o número caber.
     private var volumeMes: (valor: String, unidade: String) {
         let cal = Calendar.current
@@ -208,7 +242,7 @@ struct TreinarView: View {
 
     private func iniciar(_ rotina: Routine?) {
         do {
-            caminho = [try GestorTreino(context: context).iniciar(rotina: rotina)]
+            caminho = NavigationPath([try GestorTreino(context: context).iniciar(rotina: rotina)])
         } catch {
             erro = error.localizedDescription
         }
@@ -216,6 +250,12 @@ struct TreinarView: View {
 }
 
 // MARK: - Peças
+
+/// Embrulha um treino terminado para a navegação o distinguir do treino a decorrer:
+/// os dois são Workout, e cada tipo só pode ter um destino.
+private struct TreinoAntigo: Hashable {
+    let treino: Workout
+}
 
 /// Os exercícios da rotina de hoje: pictograma, nome e o alvo à direita.
 private struct ListaExercicios: View {
@@ -315,6 +355,8 @@ private struct Numero: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(valor).font(.title2.weight(.bold).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(unidade).font(.subheadline.weight(.semibold)).foregroundStyle(Tema.texto2)
             }
             Text(legenda).font(.caption).foregroundStyle(Tema.texto2)

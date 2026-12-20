@@ -13,6 +13,7 @@ struct TreinoAtivoView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
     @AppStorage(Preferencias.descanso) private var descanso = 90
+    @AppStorage(Preferencias.descansoAutomatico) private var descansoAutomatico = true
 
     @State private var aEscolher = false
     @State private var aConfirmar = false
@@ -152,7 +153,7 @@ struct TreinoAtivoView: View {
         campoAtivo = nil
         tentar {
             let feita = try gestor.alternar(serie, em: grupo)
-            fimDescanso = feita ? Date.now.addingTimeInterval(Double(descanso)) : nil
+            fimDescanso = feita && descansoAutomatico ? Date.now.addingTimeInterval(Double(descanso)) : nil
         }
     }
 
@@ -310,6 +311,7 @@ private struct DescansoBarra: View {
     let mais: () -> Void
 
     @State private var acabou = false
+    @AppStorage(Preferencias.vibrar) private var vibrar = true
 
     var body: some View {
         HStack(spacing: 10) {
@@ -343,7 +345,7 @@ private struct DescansoBarra: View {
         // Sem limite, com o texto no máximo a cápsula tapava meio ecrã.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .vidroCapsula()
-        .sensoryFeedback(.warning, trigger: acabou)
+        .sensoryFeedback(.warning, trigger: acabou) { _, agora in agora && vibrar }
         .task {
             try? await Task.sleep(for: .seconds(max(0, fim.timeIntervalSinceNow)))
             if !Task.isCancelled { acabou = true }

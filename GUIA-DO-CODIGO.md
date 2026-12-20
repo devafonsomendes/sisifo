@@ -36,13 +36,15 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Dados/ExerciseKind.swift`** diz como se regista cada exercício: peso e repetições, peso do corpo ou tempo. Nos de tempo, a série usa `durationSeconds` e `reps` fica a 0. Na base de dados guarda-se o texto (`kindRaw`) e o código usa o enum (`kind`).
 
-**`Dados/Peso.swift`** converte entre kg e lb. Os pesos ficam sempre guardados em kg e a conversão só acontece ao mostrar.
+**`Dados/Peso.swift`** converte entre kg e lb. Os pesos ficam sempre guardados em kg e a conversão só acontece ao mostrar. Tem também `Preferencias`, os nomes de todas as definições guardadas com `@AppStorage`, para nunca haver duas grafias da mesma chave.
+
+**`Dados/ExportarCSV.swift`** transforma os treinos em texto CSV, uma linha por série feita. É uma função pura: recebe treinos e devolve texto, sem tocar em ecrãs nem em ficheiros, e por isso testa-se numa linha. Os textos com vírgulas ou aspas vão entre aspas, como manda o formato.
 
 ## Treinar
 
 **`Treinar/GestorTreino.swift`** tem as regras: iniciar, preencher, marcar, terminar. Não sabe nada de ecrãs, e é por isso que dá para testar. É o ficheiro mais importante para perceberes bem. Repara em `ultimasSeries(de:)`: "o que fiz da última vez" é uma consulta, não um campo guardado, para nunca haver dois valores a discordar. Percorre os treinos do mais recente para o mais antigo, O(n) no número de treinos, o que chega bem para anos de uso pessoal.
 
-**`Treinar/TreinarView.swift`** é o ecrã inicial. Sugere a rotina feita há mais tempo e mostra a semana, o volume do mês e as semanas seguidas. Nada disto é guardado: é tudo calculado a partir dos treinos que o `@Query` devolve. A ligação entre treino e rotina faz-se pelo nome, por isso mudar o nome a uma rotina faz a app esquecer quando a fizeste pela última vez. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada.
+**`Treinar/TreinarView.swift`** é o ecrã inicial. Sugere a rotina feita há mais tempo e mostra a semana, três números do mês e os três últimos treinos. Nada disto é guardado: é tudo calculado a partir dos treinos que o `@Query` devolve. A ligação entre treino e rotina faz-se pelo nome, por isso mudar o nome a uma rotina faz a app esquecer quando a fizeste pela última vez. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada. Daqui abrem-se dois ecrãs diferentes para o mesmo tipo (`Workout`): o treino a decorrer e o detalhe de um treino antigo. Uma `NavigationStack` só aceita um destino por tipo, por isso o treino antigo vai embrulhado numa struct, `TreinoAntigo`, e o caminho passa a ser um `NavigationPath`, que aceita tipos misturados.
 
 **`Treinar/TreinoAtivoView.swift`** é o ecrã principal. Quatro decisões para reparares:
 
@@ -57,11 +59,15 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Rotinas/RotinasView.swift`** lista, cria e apaga. **`Rotinas/EditarRotinaView.swift`** edita. Depois de mover ou apagar, `renumerar` volta a escrever os `order` de 0 em diante.
 
-**`Historico/HistoricoView.swift`** agrupa os treinos por mês com `Dictionary(grouping:)` e mostra o detalhe de cada um.
+**`Historico/HistoricoView.swift`** agrupa os treinos por mês com `Dictionary(grouping:)` e mostra o detalhe de cada um. `LinhaTreino` é a linha de cada treino, usada também no ecrã inicial.
 
 ## Arranque
 
-**`SisifoApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores.
+**`SisifoApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores, com a aparência escolhida nas Definições (`.preferredColorScheme`) e, no arranque, o ecrã de abertura por cima.
+
+**`Abertura/AberturaView.swift`** é esse ecrã: o logo e uma barra que enche em 0,55 s. Não atrasa nada, porque os separadores carregam por baixo ao mesmo tempo. Antes dele, o iOS mostra o ecrã de arranque, definido em `Sisifo-Info.plist` (a cor `FundoAbertura` e a imagem `Logo`); a abertura desenha o mesmo logo no mesmo sítio, e a passagem não se vê. Com "Reduzir movimento" ligado no iPhone, a barra não anda. Se mudares o logo e o simulador continuar a mostrar o antigo ao abrir, é a cache do ecrã de arranque: o iOS guarda uma fotografia dele.
+
+**`Definicoes/DefinicoesView.swift`** é uma `Form`, o componente da Apple para ecrãs de definições. Cada controlo está ligado a um `@AppStorage`, por isso mudar um valor guarda-o logo e atualiza os outros ecrãs que o leem. O botão de exportar usa `ShareLink` com `FicheiroCSV`, que segue o protocolo `Transferable`: o ficheiro só é escrito quando escolhes para onde o mandar.
 
 ## Aspeto
 
@@ -75,7 +81,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 ## Testes
 
-**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo e confirma que todos os exercícios têm pictograma. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
+**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo e confirma que todos os exercícios têm pictograma. **`SisifoTests/ExportarCSVTests.swift`** confirma que o CSV só leva as séries feitas e respeita as regras do formato. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
 
 ## Para praticares
 
