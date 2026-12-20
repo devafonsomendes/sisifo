@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 /// Definições, abertas pelo botão da roda dentada no separador Treinar.
 /// Tudo fica guardado com @AppStorage (UserDefaults), menos os treinos.
