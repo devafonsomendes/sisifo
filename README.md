@@ -1,43 +1,113 @@
-# App de registo de treino
+# Sísifo
 
-App para iPhone que regista treinos de ginásio com o mínimo de toques. Cada série já vem preenchida com o peso e as repetições da última vez: se fizeste o mesmo, um toque em ✓ chega.
+*"One must imagine Sisyphus happy."* (Camus)
 
-Feita em SwiftUI e SwiftData, sem dependências externas. Os dados ficam só no iPhone, sem conta nem subscrição.
+**A one-tap workout log for iPhone.** Every set comes pre-filled with what you lifted last time. Did the same? Tap ✓ and you are done.
+
+![Swift](https://img.shields.io/badge/Swift-5_mode-F05138?logo=swift&logoColor=white)
+![iOS 17+](https://img.shields.io/badge/iOS-17%2B-000000?logo=apple&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
+![SwiftData](https://img.shields.io/badge/data-SwiftData-34C759)
+![No dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
+[Português](README.pt-PT.md)
 
 <p>
-  <img src="docs/treino.png" width="240" alt="Treino ativo, com uma série feita e o descanso a contar">
-  <img src="docs/rotina.png" width="240" alt="Editar uma rotina">
-  <img src="docs/historico.png" width="240" alt="Histórico de treinos">
+  <img src="docs/treino.png" width="240" alt="Active workout: one set done, rest timer counting down">
+  <img src="docs/rotina.png" width="240" alt="Editing a routine">
+  <img src="docs/historico.png" width="240" alt="Workout history grouped by month">
 </p>
 
-## O que faz
+## Why
 
-- 42 exercícios incluídos, com pesquisa e filtro por músculo, e criação de exercícios próprios
-- Rotinas com ordem, séries e repetições alvo
-- Treino a partir de uma rotina ou vazio, que sobrevive a fechar a app a meio
-- Temporizador de descanso
-- Histórico por mês, com duração e volume total
-- Pesos em kg ou lb
+I wanted a workout log that gets out of the way. The popular apps are good, but they lock routines and custom exercises behind a subscription and take several taps per set. The name is the joke: like Sisyphus, you push the same weight back up every week. Sísifo is the opposite trade-off: no account, no subscription, no cloud, and logging a set you repeated from last week is a single tap.
 
-## Decisões técnicas
+It is also how I am learning native iOS development, so the code favours clarity over cleverness and every file is explained in the [code guide](GUIA-DO-CODIGO.md) (Portuguese).
 
-- **Plano separado do que aconteceu.** Um treino copia o que precisa da rotina, por isso editar a rotina não altera o histórico.
-- **Regras fora dos ecrãs.** A lógica do treino está em `GestorTreino`, testada com uma base de dados em memória.
-- **Modelo pronto para iCloud.** O esquema cumpre as restrições do CloudKit, e um teste garante que continua a cumprir.
+## Features
 
-O [guia do código](GUIA-DO-CODIGO.md) explica cada ficheiro.
+- **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
+- **152 built-in exercises**, searchable in Portuguese or English and filtered by muscle group, plus your own.
+- **Routines** with ordering, target sets and reps.
+- **Timed sets** for exercises such as planks, logged in seconds instead of reps.
+- **Crash-proof workouts.** An active workout lives in the database from the first second, so closing the app mid-session loses nothing.
+- **Rest timer** that stays correct in the background (it stores the end time, not the seconds left).
+- **History** by month, with duration and total volume.
+- **kg or lb**, stored internally in kg.
 
-## Correr
+## Tech stack
 
-Precisa de Xcode 16 ou mais recente e iOS 17 ou mais recente. Abre `MinhaApp.xcodeproj` e carrega em ⌘R; os testes correm com ⌘U. Para instalar num iPhone, vê [INSTALAR.md](INSTALAR.md).
+| | |
+| --- | --- |
+| Language | Swift (Swift 5 language mode) |
+| UI | SwiftUI (`NavigationStack`, `List`, `TabView`, `.searchable`, `.sensoryFeedback`) |
+| Persistence | SwiftData, schema kept CloudKit-compatible |
+| Tests | Swift Testing, in-memory `ModelContainer` |
+| Dependencies | None |
+| Target | iPhone, iOS 17+ |
 
-## Licença
+## Architecture
 
-[MIT](LICENSE)
+```
+Sisifo/
+├── Dados/        SwiftData models, store setup, seed data (exercicios.json), kg/lb conversion
+├── Treinar/      Start screen, active workout, exercise picker, GestorTreino (rules)
+├── Rotinas/      Routine list and editor
+├── Historico/    History and workout detail
+├── Tema.swift    Colours, sizes and fonts
+└── ContentView   Three tabs
+SisifoTests/      Rules, seed data and schema tests
+```
 
-## A seguir
+```mermaid
+erDiagram
+    Routine ||--o{ RoutineItem : "plans"
+    RoutineItem }o--|| Exercise : "uses"
+    Exercise ||--o{ WorkoutSet : "logged as"
+    Workout ||--o{ WorkoutSet : "contains"
+```
 
-- Progressão automática por exercício
-- Gráficos de evolução e recordes
-- Exportar para CSV
-- Live Activity do descanso e sincronização iCloud
+Key decisions:
+
+- **The plan is separate from what happened.** `Routine` and `Workout` are not linked: a workout copies what it needs from the routine. Editing or deleting a routine never rewrites history.
+- **Rules live outside the views.** `GestorTreino` owns start, pre-fill, mark and finish. It knows nothing about SwiftUI, which is what makes it testable.
+- **"Last time" is a query, not a stored field.** There is never a second copy of the data that can disagree with the first.
+- **Explicit `order` fields.** SwiftData relationships do not preserve array order, so every ordered list is sorted by an `order` property.
+- **CloudKit-ready from day one.** Optional relationships and default values everywhere, enforced by a test, so turning on iCloud sync later is not a data migration.
+
+## Tests
+
+15 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, kg/lb round-trips, and the schema staying CloudKit-compatible.
+
+## Getting started
+
+Requires Xcode 16 or later.
+
+```bash
+git clone https://github.com/devafonsomendes/sisifo.git
+cd sisifo
+open Sisifo.xcodeproj
+```
+
+Press ⌘R to run in the simulator and ⌘U to run the tests. From the command line:
+
+```bash
+xcodebuild test -project Sisifo.xcodeproj -scheme Sisifo \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+To install on your own iPhone with a free Apple ID, see [INSTALAR.md](INSTALAR.md) (Portuguese).
+
+## Roadmap
+
+- [x] Exercises, routines, active workout with pre-filled sets, history
+- [ ] Per-exercise progression rule ("add 2.5 kg when all sets hit 12 reps")
+- [ ] Charts and personal records (Swift Charts)
+- [ ] CSV export
+- [ ] Rest timer Live Activity and a next-workout widget
+- [ ] iCloud sync
+
+## License
+
+[MIT](LICENSE) © Afonso Mendes

@@ -30,9 +30,11 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 - As listas são opcionais e todos os campos têm valor por defeito porque o CloudKit (iCloud) o exige. Fazer isto agora evita uma migração de dados mais tarde.
 - O SwiftData não garante a ordem das listas. Daí os campos `order` e as propriedades como `sortedItems`.
 
-**`Dados/BaseDeDados.swift`** abre a base de dados e dá uma versão ao modelo. Se na fase 2 mudares uma entidade, crias um `EsquemaV2` e dizes ao plano de migração como passar de uma para a outra, sem perder treinos.
+**`Dados/BaseDeDados.swift`** abre a base de dados e dá uma versão ao modelo. Campos novos com valor por defeito não precisam de mais nada: o SwiftData atualiza sozinho os dados já guardados. Para mudanças que ele não adivinha, crias um `EsquemaV2` e um plano de migração.
 
-**`Dados/ExerciciosIniciais.swift`** lê `exercicios.json` no primeiro arranque e guarda os 42 exercícios. `Decodable` faz o Swift converter o JSON em structs sem escreveres o parser.
+**`Dados/ExerciciosIniciais.swift`** lê `exercicios.json` em cada arranque e acrescenta os exercícios que faltarem, sem tocar nos teus. Correr duas vezes dá o mesmo que correr uma (é idempotente). Reconhece cada exercício pelo `id` do JSON, por isso nunca mudes um `id`. `Decodable` faz o Swift converter o JSON em structs sem escreveres o parser.
+
+**`Dados/ExerciseKind.swift`** diz como se regista cada exercício: peso e repetições, peso do corpo ou tempo. Nos de tempo, a série usa `durationSeconds` e `reps` fica a 0. Na base de dados guarda-se o texto (`kindRaw`) e o código usa o enum (`kind`).
 
 **`Dados/Peso.swift`** converte entre kg e lb. Os pesos ficam sempre guardados em kg e a conversão só acontece ao mostrar.
 
@@ -42,11 +44,12 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 **`Treinar/TreinarView.swift`** é o ecrã inicial. Um treino a decorrer é simplesmente um `Workout` com `endedAt == nil`. Como já está na base de dados, fechar a app a meio não perde nada.
 
-**`Treinar/TreinoAtivoView.swift`** é o ecrã principal. Três decisões para reparares:
+**`Treinar/TreinoAtivoView.swift`** é o ecrã principal. Quatro decisões para reparares:
 
 1. `CampoNumero` converte o texto a cada tecla. O `TextField` numérico da Apple só atualiza o valor quando o teclado fecha, e tocar logo em ✓ podia registar o peso antigo.
 2. `DescansoBarra` guarda a hora a que o descanso acaba, não os segundos que faltam. Assim a contagem continua certa se saíres da app.
 3. Ao terminar ou descartar, os dados só mudam em `onDisappear`, depois de o ecrã fechar. Apagar objetos que ainda estão a ser desenhados pode fazer a app ir abaixo.
+4. `Campo` dá a cada campo um valor só seu para o foco do teclado. Com um `Bool` partilhado por todos, o teclado nem chegava a abrir.
 
 **`Treinar/EscolherExercicioView.swift`** é a pesquisa de exercícios. Recebe uma função, `aoEscolher`, e por isso serve tanto para as rotinas como para o treino.
 
@@ -58,14 +61,16 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 ## Arranque
 
-**`MinhaAppApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores.
+**`SisifoApp.swift`** abre a base de dados (`ModelContainer`) e entrega-a a todos os ecrãs. Se não conseguir, mostra `ErroArranqueView` em vez de ir abaixo. **`AlertaErro.swift`** é o alerta de erro partilhado pelos ecrãs. **`ContentView.swift`** são os três separadores.
+
+**`Tema.swift`** junta as cores, medidas e tipos de letra, para não estarem espalhados pelos ecrãs. A cor de destaque vem de `AccentColor`, em `Assets.xcassets`.
 
 ## Testes
 
-**`MinhaAppTests/GestorTreinoTests.swift`** corre com ⌘U no Xcode. Cada teste usa uma base de dados só em memória. Um deles verifica que o modelo continua a cumprir as regras do iCloud.
+**`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
 
 ## Para praticares
 
-1. Fácil: acrescenta um exercício a `exercicios.json`. Porque é que não aparece se a app já estava instalada? (Pista: `carregarSeNecessario`.)
+1. Fácil: acrescenta um exercício a `exercicios.json`. Porque é que aparece mesmo com a app já instalada, e o que acontece se depois lhe mudares o `id`? (Pista: `sincronizar`.)
 2. Médio: mostra no Histórico quantos exercícios diferentes teve cada treino.
 3. Difícil: escreve um teste para `adicionarSerie`.

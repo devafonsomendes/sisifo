@@ -3,8 +3,8 @@
 Precisas de um Mac com Xcode 16 ou mais recente e de um iPhone com iOS 17 ou mais recente.
 
 ## 1. Abrir no Xcode
-1. No Finder, vai a `projects/MinhaApp` e faz duplo clique em `MinhaApp.xcodeproj`.
-2. Do lado esquerdo vês a pasta `MinhaApp` com os ficheiros `.swift`. Os separadores estão em `ContentView.swift`.
+1. No Finder, abre a pasta do projeto e faz duplo clique em `Sisifo.xcodeproj`.
+2. Do lado esquerdo vês a pasta `Sisifo` com os ficheiros `.swift`. Os separadores estão em `ContentView.swift`.
 3. Abre `ContentView.swift` e, à direita, aparece a pré-visualização (Canvas). Se não aparecer: menu Editor > Canvas.
 
 ## 2. Conta Apple (não precisas de pagar para começar)
@@ -14,8 +14,8 @@ Precisas de um Mac com Xcode 16 ou mais recente e de um iPhone com iOS 17 ou mai
 Para ligar a conta: Xcode > Settings (⌘,) > Accounts > botão **+** > Apple ID > entra com o teu.
 
 ## 3. Assinatura (o passo onde toda a gente tropeça)
-1. Clica no projeto azul **MinhaApp** no topo da barra esquerda.
-2. Em TARGETS escolhe **MinhaApp**, separador **Signing & Capabilities**.
+1. Clica no projeto azul **Sisifo** no topo da barra esquerda.
+2. Em TARGETS escolhe **Sisifo**, separador **Signing & Capabilities**.
 3. Deixa ligado "Automatically manage signing" e em **Team** escolhe o teu nome (Personal Team).
 4. Se der erro de "bundle identifier" já usado, muda o **Bundle Identifier** para algo único, por exemplo `com.teunome.minhaapp2`.
 
@@ -29,8 +29,7 @@ No topo da janela, ao lado do botão ▶, escolhe um iPhone (ex.: "iPhone 16") e
 4. Da primeira vez o iPhone vai recusar abrir a app. Vai a Definições > Geral > **VPN e gestão de dispositivos**, toca no teu Apple ID e em **Confiar**. Volta a carregar em ▶.
 
 ## 6. Mudar o nome e o ícone
-- **Nome que aparece debaixo do ícone:** TARGETS > MinhaApp > Build Settings > procura "Display Name" e muda "Minha App".
-- **Nome do projeto inteiro:** clica no nome "MinhaApp" na barra esquerda (projeto azul), carrega Enter, escreve o nome novo e aceita o que o Xcode propõe renomear.
+- **Nome que aparece debaixo do ícone:** TARGETS > Sisifo > Build Settings > procura "Display Name" e muda "Sísifo".
 - **Ícone:** arrasta uma imagem 1024×1024 PNG para `Assets.xcassets` > AppIcon.
 
 ## Problemas comuns
