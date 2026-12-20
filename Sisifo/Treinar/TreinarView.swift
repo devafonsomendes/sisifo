@@ -32,6 +32,8 @@ struct TreinarView: View {
     @State private var caminho = NavigationPath()
     @State private var erro: String?
     @State private var aConfigurar = false
+    /// A rotina que escolheste no menu do título. nil = a sugerida (a feita há mais tempo).
+    @State private var escolhida: PersistentIdentifier?
 
     var body: some View {
         NavigationStack(path: $caminho) {
@@ -41,14 +43,15 @@ struct TreinarView: View {
                         cabecalho(rotulo: "A decorrer", titulo: aberto.title, linha: decorrer(aberto))
                         Button("Continuar treino") { caminho = NavigationPath([aberto]) }
                             .buttonStyle(.principal)
-                    } else if let rotina = proxima {
-                        cabecalho(rotulo: hoje, titulo: rotina.name, linha: resumo(rotina))
+                    } else if let rotina = deHoje {
+                        cabecalho(rotulo: hoje, titulo: rotina.name, linha: resumo(rotina), escolher: true)
                         ListaExercicios(rotina: rotina, unidade: unidade)
-                        Button("Começar treino") { iniciar(rotina) }
+                        Button("Começar \(rotina.name)") { iniciar(rotina) }
                             .buttonStyle(.principal)
                         Button("Começar treino vazio") { iniciar(nil) }
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
+                        if !outras.isEmpty { listaOutras }
                     } else {
                         cabecalho(
                             rotulo: hoje, titulo: "Primeira pedra",
@@ -60,7 +63,6 @@ struct TreinarView: View {
                     Semana(dias: diasTreinados)
                     numeros
                     if !terminados.isEmpty { ultimos }
-                    if abertos.isEmpty && !outras.isEmpty { listaOutras }
                 }
                 .padding(.horizontal, Tema.margem)
                 .padding(.bottom, 32)
@@ -75,29 +77,59 @@ struct TreinarView: View {
             .sheet(isPresented: $aConfigurar) { DefinicoesView() }
             // Pedido do atalho "Começar treino" (Siri, Spotlight, botão de Ação).
             .onChange(of: pedidoComecar, initial: true) { _, pedido in if pedido { atenderPedido() } }
-            .onChange(of: fase) { _, f in if f == .active && pedidoComecar { atenderPedido() } }
+            .onChange(of: fase) { _, f in
+                if f == .active && pedidoComecar { atenderPedido() }
+                AtividadeTreino.arrumar(emCurso: abertos.first)
+            }
+            .onAppear { AtividadeTreino.arrumar(emCurso: abertos.first) }
             .alertaErro($erro)
         }
     }
 
     // MARK: Partes
 
-    private func cabecalho(rotulo: String, titulo: String, linha: String) -> some View {
+    private func cabecalho(rotulo: String, titulo: String, linha: String, escolher: Bool = false) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(rotulo).rotulo()
-                Text(titulo)
-                    .font(.system(size: tamanhoTitulo, weight: .heavy))
-                    .tracking(-1.5)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityAddTraits(.isHeader)
+                if escolher && comExercicios.count > 1 {
+                    // O título é também um menu: toca para escolher outra rotina.
+                    Menu {
+                        Picker("Rotina", selection: Binding(
+                            get: { deHoje?.persistentModelID },
+                            set: { escolhida = $0 }
+                        )) {
+                            ForEach(comExercicios) { Text($0.name).tag(Optional($0.persistentModelID)) }
+                        }
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            tituloGrande(titulo)
+                            Image(systemName: "chevron.down")
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Rotina: \(titulo). Toca para escolher outra.")
+                } else {
+                    tituloGrande(titulo)
+                }
                 Text(linha).font(.subheadline).foregroundStyle(Tema.texto2)
             }
             Spacer(minLength: 12)
             definicoes
         }
         .padding(.top, 12)
+    }
+
+    private func tituloGrande(_ titulo: String) -> some View {
+        Text(titulo)
+            .font(.system(size: tamanhoTitulo, weight: .heavy))
+            .tracking(-1.5)
+            .lineLimit(2)
+            .minimumScaleFactor(0.6)
+            .multilineTextAlignment(.leading)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// As definições abrem numa folha; o botão é de vidro, como os da barra de navegação.
@@ -156,18 +188,23 @@ struct TreinarView: View {
         .overlay(alignment: .top) { Rectangle().fill(Tema.linha).frame(height: 1) }
     }
 
+    /// As outras rotinas, logo por baixo do botão: um toque escolhe-a como a de hoje.
     private var listaOutras: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Outras rotinas").rotulo().padding(.top, 14)
+            Text("Ou escolhe outra").rotulo().padding(.top, 8)
             ForEach(outras) { rotina in
-                Button { iniciar(rotina) } label: {
-                    RotinaLinha(rotina: rotina)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
+                Button { withAnimation(.snappy) { escolhida = rotina.persistentModelID } } label: {
+                    HStack(spacing: 10) {
+                        RotinaLinha(rotina: rotina)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Tema.texto2)
+                    }
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(rotina.sortedItems.isEmpty)
                 Rectangle().fill(Tema.linha).frame(height: 1)
             }
         }
@@ -180,15 +217,29 @@ struct TreinarView: View {
         Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + " · hoje"
     }
 
-    /// A rotina feita há mais tempo (ou nunca feita) que tenha exercícios.
-    private var proxima: Routine? {
-        rotinas
-            .filter { !$0.sortedItems.isEmpty }
-            .min { (ultimaVez($0) ?? .distantPast) < (ultimaVez($1) ?? .distantPast) }
+    /// Só as rotinas com exercícios se podem começar.
+    private var comExercicios: [Routine] { rotinas.filter { !$0.sortedItems.isEmpty } }
+
+    /// A rotina feita há mais tempo (ou nunca feita). Em empate (nunca feitas),
+    /// fica a primeira por ordem alfabética, para não saltar de um dia para o outro.
+    var proxima: Routine? {
+        Self.sugerir(comExercicios, ultimaVez: ultimaVez)
+    }
+
+    static func sugerir(_ rotinas: [Routine], ultimaVez: (Routine) -> Date?) -> Routine? {
+        rotinas.min {
+            let a = ultimaVez($0) ?? .distantPast, b = ultimaVez($1) ?? .distantPast
+            return a == b ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : a < b
+        }
+    }
+
+    /// A que aparece em grande: a que escolheste, ou a sugerida.
+    private var deHoje: Routine? {
+        comExercicios.first { $0.persistentModelID == escolhida } ?? proxima
     }
 
     private var outras: [Routine] {
-        rotinas.filter { $0.persistentModelID != proxima?.persistentModelID }
+        comExercicios.filter { $0.persistentModelID != deHoje?.persistentModelID }
     }
 
     /// Pelo uuid da rotina: mudar-lhe o nome já não a "esquece".
@@ -263,6 +314,7 @@ struct TreinarView: View {
     }
 
     private func iniciar(_ rotina: Routine?) {
+        escolhida = nil
         do {
             caminho = NavigationPath([try GestorTreino(context: context).iniciar(rotina: rotina)])
         } catch {
@@ -315,7 +367,7 @@ private struct ListaExercicios: View {
     private func alvo(_ item: RoutineItem) -> String {
         item.exercise?.kind == .time
             ? "\(item.targetSets) × \(item.targetSeconds) s"
-            : "\(item.targetSets) × \(item.targetReps)"
+            : "\(item.targetSets) × \(item.faixa)"
     }
 }
 

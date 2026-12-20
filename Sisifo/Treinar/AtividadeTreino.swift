@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import SwiftData
 
 /// Liga o treino à Live Activity (ecrã bloqueado e Dynamic Island).
 ///
@@ -10,6 +11,11 @@ enum AtividadeTreino {
     static func atualizar(_ treino: Workout, proxima: String?) {
         // A pessoa pode ter desligado as Live Activities nas Definições do iPhone.
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        // Um treino terminado ou apagado nunca volta a acender a atividade.
+        guard treino.endedAt == nil, !treino.isDeleted, treino.modelContext != nil else {
+            terminar()
+            return
+        }
         let estado = TreinoAtividade.ContentState(
             fimDescanso: treino.restEndsAt.flatMap { $0 > .now ? $0 : nil },
             proxima: proxima,
@@ -18,7 +24,7 @@ enum AtividadeTreino {
         )
         // O iOS deixa de mostrar a atividade se a app não a atualizar em 8 horas.
         let conteudo = ActivityContent(state: estado, staleDate: .now.addingTimeInterval(8 * 3600))
-        if let atual = Activity<TreinoAtividade>.activities.first {
+        if let atual = Activity<TreinoAtividade>.activities.first(where: { mesmo($0, treino) }) {
             Task { await atual.update(conteudo) }
         } else {
             _ = try? Activity.request(
@@ -30,6 +36,25 @@ enum AtividadeTreino {
 
     static func terminar() {
         for atividade in Activity<TreinoAtividade>.activities {
+            Task { await atividade.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
+    /// A atividade é deste treino? Compara a hora de início (com margem de um segundo,
+    /// porque o iOS guarda a data num formato com menos precisão).
+    private static func mesmo(_ atividade: Activity<TreinoAtividade>, _ treino: Workout) -> Bool {
+        abs(atividade.attributes.inicio.timeIntervalSince(treino.startedAt)) < 1
+    }
+
+    /// Arruma as atividades que ficaram para trás.
+    ///
+    /// Corre ao abrir a app e sempre que ela volta ao ecrã ou sai dele. Se não há
+    /// treino a decorrer, apaga todas; se há, apaga as que são de outro treino.
+    /// Sem isto, uma atividade podia ficar na Dynamic Island depois de o treino
+    /// acabar (por exemplo, se a app foi fechada a meio de a terminar).
+    static func arrumar(emCurso: Workout?) {
+        for atividade in Activity<TreinoAtividade>.activities
+        where emCurso.map({ !mesmo(atividade, $0) }) ?? true {
             Task { await atividade.end(nil, dismissalPolicy: .immediate) }
         }
     }
