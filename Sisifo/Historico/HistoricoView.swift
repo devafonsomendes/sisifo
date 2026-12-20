@@ -67,8 +67,11 @@ struct LinhaTreino: View {
             VStack(spacing: 0) {
                 Text(treino.startedAt.formatted(.dateTime.day()))
                     .font(.title2.weight(.bold).monospacedDigit())
-                Text(treino.startedAt.formatted(.dateTime.weekday(.abbreviated)))
+                // Em pt-PT a abreviatura do sábado e do domingo é a palavra inteira
+                // ("sábado"), que não cabe na coluna: ficam sempre três letras.
+                Text(String(treino.startedAt.formatted(.dateTime.weekday(.abbreviated)).prefix(3)))
                     .rotulo()
+                    .lineLimit(1)
             }
             .frame(width: 44)
             VStack(alignment: .leading, spacing: 2) {

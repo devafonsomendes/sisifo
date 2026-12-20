@@ -16,10 +16,18 @@
 [Português](README.pt-PT.md)
 
 <p>
-  <img src="docs/inicio.png" width="200" alt="Home screen suggesting today's routine">
-  <img src="docs/treino.png" width="200" alt="Active workout: one set done, rest timer counting down">
-  <img src="docs/rotina.png" width="200" alt="Editing a routine">
+  <img src="docs/inicio.png" width="200" alt="Home screen: today's suggested routine, with the other routines one tap away">
+  <img src="docs/treino.png" width="200" alt="Active workout: a warm-up and one set done, rep range 6–10, rest timer counting down">
+  <img src="docs/rotina.png" width="200" alt="Routine editor: sets, rep range, warm-up and rest for each exercise">
+  <img src="docs/exercicio.png" width="200" alt="Exercise screen: records and estimated 1RM over time">
+</p>
+<p>
   <img src="docs/historico.png" width="200" alt="Workout history grouped by month">
+  <img src="docs/definicoes.png" width="200" alt="Settings: rest timer, progression and appearance">
+  <img src="docs/abertura.png" width="200" alt="Opening screen with the Sísifo logo">
+</p>
+<p>
+  <img src="docs/live-activity.jpg" width="420" alt="Live Activity on the lock screen: rest countdown and the next set">
 </p>
 
 ## Why

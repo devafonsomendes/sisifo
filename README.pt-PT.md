@@ -9,10 +9,18 @@
 [English](README.md)
 
 <p>
-  <img src="docs/inicio.png" width="200" alt="Ecrã inicial com a rotina sugerida">
-  <img src="docs/treino.png" width="200" alt="Treino ativo, com uma série feita e o descanso a contar">
-  <img src="docs/rotina.png" width="200" alt="Editar uma rotina">
-  <img src="docs/historico.png" width="200" alt="Histórico de treinos">
+  <img src="docs/inicio.png" width="200" alt="Ecrã inicial: a rotina sugerida para hoje, com as outras logo abaixo">
+  <img src="docs/treino.png" width="200" alt="Treino ativo: aquecimento e uma série feitos, intervalo 6–10, descanso a contar">
+  <img src="docs/rotina.png" width="200" alt="Editor de rotinas: séries, intervalo de repetições, aquecimento e descanso por exercício">
+  <img src="docs/exercicio.png" width="200" alt="Ecrã do exercício: recordes e evolução do 1RM estimado">
+</p>
+<p>
+  <img src="docs/historico.png" width="200" alt="Histórico de treinos por mês">
+  <img src="docs/definicoes.png" width="200" alt="Definições: descanso, progressão e aspeto">
+  <img src="docs/abertura.png" width="200" alt="Ecrã de abertura com o logótipo do Sísifo">
+</p>
+<p>
+  <img src="docs/live-activity.jpg" width="420" alt="Live Activity no ecrã bloqueado: descanso a contar e a próxima série">
 </p>
 
 ## Porquê
