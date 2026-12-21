@@ -55,6 +55,17 @@ struct ExerciciosIniciaisTests {
         #expect(try ids("supino").contains("supino-plano-barra"))
     }
 
+    /// Procurar pelo músculo, com ou sem acento, também encontra (a queixa do "bíceps").
+    @Test func pesquisaPorMusculo() throws {
+        try ExerciciosIniciais.carregarSeNecessario(em: context)
+        let ids = { (texto: String) in Set(try self.todos().filter { Sinonimos.corresponde($0, a: texto) }.map(\.seedID)) }
+        for texto in ["bíceps", "biceps", "Bicep", "braços"] {
+            #expect(try ids(texto).isSuperset(of: ["curl-barra", "curl-martelo", "curl-cabo"]), "\(texto)")
+        }
+        #expect(try ids("triceps").contains("triceps-corda"))
+        #expect(try !ids("bíceps").contains("supino-plano-barra"))
+    }
+
     @Test func carregarDuasVezesNaoDuplica() throws {
         let total = try ExerciciosIniciais.lerCatalogo().count
         try ExerciciosIniciais.carregarSeNecessario(em: context)

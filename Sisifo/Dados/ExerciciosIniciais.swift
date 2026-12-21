@@ -104,11 +104,31 @@ enum Sinonimos {
         )
     }()
 
-    /// `true` se o texto aparece no nome, no nome em inglês ou num sinónimo.
+    /// Outros nomes para cada grupo muscular, em português e em inglês. "Braços"
+    /// junta bíceps, tríceps e antebraço.
+    static let grupos: [String: [String]] = [
+        "Peito": ["peitoral", "chest", "pecs"],
+        "Costas": ["dorsal", "dorsais", "back", "lats"],
+        "Pernas": ["perna", "quadríceps", "glúteos", "isquiotibiais", "legs", "quads", "glutes", "hamstrings"],
+        "Ombros": ["ombro", "deltoides", "shoulders", "delts"],
+        "Bíceps": ["braço", "braços", "arms", "bicep"],
+        "Tríceps": ["braço", "braços", "arms", "tricep"],
+        "Antebraço": ["antebraços", "braço", "braços", "forearms", "grip"],
+        "Core": ["abdominais", "abs", "abdómen", "barriga"],
+        "Cardio": ["aeróbio"],
+    ]
+
+    /// `true` se o texto aparece no nome, no nome em inglês, num sinónimo ou no
+    /// grupo muscular. `localizedStandardContains` ignora maiúsculas e acentos,
+    /// por isso "biceps", "Bíceps" e "bicep" dão todos o mesmo.
     static func corresponde(_ ex: Exercise, a texto: String) -> Bool {
-        ex.name.localizedStandardContains(texto)
+        let texto = texto.trimmingCharacters(in: .whitespaces)
+        guard !texto.isEmpty else { return true }
+        return ex.name.localizedStandardContains(texto)
             || ex.nameEn.localizedStandardContains(texto)
             || (porSeed[ex.seedID] ?? []).contains { $0.localizedStandardContains(texto) }
+            || ex.muscleGroup.localizedStandardContains(texto)
+            || (grupos[ex.muscleGroup] ?? []).contains { $0.localizedStandardContains(texto) }
     }
 }
 

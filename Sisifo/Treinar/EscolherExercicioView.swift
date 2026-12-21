@@ -58,27 +58,16 @@ struct EscolherExercicioView: View {
             }
             .listStyle(.plain)
             .fundoSobrio()
-            .searchable(text: $pesquisa, prompt: "Procurar exercício")
+            // Os músculos sempre à vista, por cima da lista (antes estavam escondidos num menu).
+            .safeAreaInset(edge: .top, spacing: 0) { filtroMusculos }
+            .searchable(text: $pesquisa, prompt: "Procurar exercício ou músculo")
             .navigationTitle("Exercícios")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
                 }
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Menu {
-                        Picker("Músculo", selection: $musculo) {
-                            Text("Todos").tag(String?.none)
-                            ForEach(Catalogo.musculos, id: \.self) { Text($0).tag(String?.some($0)) }
-                        }
-                    } label: {
-                        Label(
-                            "Filtrar",
-                            systemImage: musculo == nil
-                                ? "line.3.horizontal.decrease.circle"
-                                : "line.3.horizontal.decrease.circle.fill"
-                        )
-                    }
+                ToolbarItem(placement: .primaryAction) {
                     Button("Criar exercício", systemImage: "plus") { aCriar = true }
                 }
             }
@@ -86,6 +75,35 @@ struct EscolherExercicioView: View {
                 NovoExercicioView(nomeInicial: pesquisa, musculoInicial: musculo) { escolher($0) }
             }
         }
+    }
+
+    /// Uma fila de cápsulas que desliza para o lado: Todos, Peito, Costas, Bíceps...
+    private var filtroMusculos: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                capsula("Todos", ativo: musculo == nil) { musculo = nil }
+                ForEach(Catalogo.musculos, id: \.self) { m in
+                    capsula(m, ativo: musculo == m) { musculo = musculo == m ? nil : m }
+                }
+            }
+            .padding(.horizontal, Tema.margem)
+            .padding(.vertical, 8)
+        }
+        .background(Tema.fundo)
+    }
+
+    private func capsula(_ texto: String, ativo: Bool, acao: @escaping () -> Void) -> some View {
+        Button(action: { withAnimation(.snappy) { acao() } }) {
+            Text(texto)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .foregroundStyle(ativo ? Tema.sobreDestaque : Color.primary)
+                .background(ativo ? Color.accentColor : Tema.superficie, in: Capsule())
+                .overlay(Capsule().strokeBorder(ativo ? Color.clear : Tema.linha, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(ativo ? .isSelected : [])
     }
 
     private func escolher(_ exercicio: Exercise) {

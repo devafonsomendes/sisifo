@@ -65,7 +65,7 @@ Routine 1 ── n RoutineItem n ── 1 Exercise 1 ── n WorkoutSet n ─�
 
 O menu ⋯ de cada exercício tem ver recordes, mover, trocar, remover e a calculadora de discos. Um toque longo no número da série passa-a a aquecimento ("A").
 
-**`Treinar/EscolherExercicioView.swift`** é a pesquisa de exercícios. Recebe uma função, `aoEscolher`, e por isso serve tanto para as rotinas como para o treino.
+**`Treinar/EscolherExercicioView.swift`** é a pesquisa de exercícios. Recebe uma função, `aoEscolher`, e por isso serve tanto para as rotinas como para o treino. Por cima da lista há uma fila de cápsulas com os grupos musculares (`filtroMusculos`), sempre à vista. A pesquisa (`Sinonimos.corresponde`) procura no nome, no nome em inglês, nos sinónimos e também no grupo muscular, com outros nomes para cada grupo (`Sinonimos.grupos`): "biceps", "bíceps" ou "braços" encontram os curls.
 
 ## Exercício
 
