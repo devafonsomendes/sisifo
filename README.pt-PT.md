@@ -9,7 +9,7 @@
 [English](README.md)
 
 <p>
-  <img src="docs/inicio.png" width="200" alt="Ecrã inicial: a rotina sugerida para hoje, com as outras logo abaixo">
+  <img src="docs/inicio.png" width="200" alt="Ecrã inicial: o treino de hoje e uma grelha com os últimos 7 dias, a sequência, o mês e o último treino">
   <img src="docs/treino.png" width="200" alt="Treino ativo: aquecimento e uma série feitos, intervalo 6–10, descanso a contar">
   <img src="docs/rotina.png" width="200" alt="Editor de rotinas: séries, intervalo de repetições, aquecimento e descanso por exercício">
   <img src="docs/exercicio.png" width="200" alt="Ecrã do exercício: recordes e evolução do 1RM estimado">

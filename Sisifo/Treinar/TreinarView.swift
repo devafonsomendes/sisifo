@@ -39,36 +39,16 @@ struct TreinarView: View {
     var body: some View {
         NavigationStack(path: $caminho) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if let aberto = abertos.first {
-                        cabecalho(rotulo: "A decorrer", titulo: aberto.title, linha: decorrer(aberto))
-                        Button("Continuar treino") { caminho = NavigationPath([aberto]) }
-                            .buttonStyle(.principal)
-                        // Sair do treino com a seta para trás não o termina. Sem isto, quem
-                        // começava uma rotina por engano ficava preso nela.
-                        Button("Descartar e escolher outra rotina", role: .destructive) { aDescartar = aberto }
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    } else if let rotina = deHoje {
-                        cabecalho(rotulo: hoje, titulo: rotina.name, linha: resumo(rotina), escolher: true)
-                        ListaExercicios(rotina: rotina, unidade: unidade)
-                        Button("Começar \(rotina.name)") { iniciar(rotina) }
-                            .buttonStyle(.principal)
-                        Button("Começar treino vazio") { iniciar(nil) }
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                        if !outras.isEmpty { listaOutras }
-                    } else {
-                        cabecalho(
-                            rotulo: hoje, titulo: "Primeira pedra",
-                            linha: "Cria uma rotina no separador Rotinas, ou começa já."
-                        )
-                        Button("Começar treino vazio") { iniciar(nil) }
-                            .buttonStyle(.principal)
-                    }
-                    Semana(dias: diasTreinados)
-                    numeros
-                    if !terminados.isEmpty { ultimos }
+                VStack(alignment: .leading, spacing: 16) {
+                    saudacaoTopo
+                    cartaoHoje
+                    grelha
+                    if abertos.isEmpty && !outras.isEmpty { listaOutras }
+                    // O logo, discreto, a fechar o ecrã.
+                    Image("Logo").resizable().scaledToFit().frame(height: 16).opacity(0.35)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, Tema.margem)
                 .padding(.bottom, 32)
@@ -115,50 +95,6 @@ struct TreinarView: View {
 
     // MARK: Partes
 
-    private func cabecalho(rotulo: String, titulo: String, linha: String, escolher: Bool = false) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(rotulo).rotulo()
-                if escolher && comExercicios.count > 1 {
-                    // O título é também um menu: toca para escolher outra rotina.
-                    Menu {
-                        Picker("Rotina", selection: Binding(
-                            get: { deHoje?.persistentModelID },
-                            set: { escolhida = $0 }
-                        )) {
-                            ForEach(comExercicios) { Text($0.name).tag(Optional($0.persistentModelID)) }
-                        }
-                    } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            tituloGrande(titulo)
-                            Image(systemName: "chevron.down")
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(Color.accentColor)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Rotina: \(titulo). Toca para escolher outra.")
-                } else {
-                    tituloGrande(titulo)
-                }
-                Text(linha).font(.subheadline).foregroundStyle(Tema.texto2)
-            }
-            Spacer(minLength: 12)
-            definicoes
-        }
-        .padding(.top, 12)
-    }
-
-    private func tituloGrande(_ titulo: String) -> some View {
-        Text(titulo)
-            .font(.system(size: tamanhoTitulo, weight: .heavy))
-            .tracking(-1.5)
-            .lineLimit(2)
-            .minimumScaleFactor(0.6)
-            .multilineTextAlignment(.leading)
-            .accessibilityAddTraits(.isHeader)
-    }
-
     /// As definições abrem numa folha; o botão é de vidro, como os da barra de navegação.
     private var definicoes: some View {
         Button { aConfigurar = true } label: {
@@ -170,49 +106,6 @@ struct TreinarView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityLabel("Definições")
-    }
-
-    private var numeros: some View {
-        HStack(alignment: .top, spacing: 0) {
-            Numero(valor: "\(treinosMes)", unidade: "", legenda: treinosMes == 1 ? "treino este mês" : "treinos este mês")
-            Rectangle().fill(Tema.linha).frame(width: 1).padding(.horizontal, 12)
-            Numero(valor: volumeMes.valor, unidade: volumeMes.unidade, legenda: "volume este mês")
-            Rectangle().fill(Tema.linha).frame(width: 1).padding(.horizontal, 12)
-            Numero(valor: "\(semanasSeguidas)", unidade: "sem.", legenda: "seguidas a treinar")
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .padding(.top, 14)
-        .overlay(alignment: .top) { Rectangle().fill(Tema.linha).frame(height: 1) }
-    }
-
-    /// Os três treinos mais recentes; um toque abre o detalhe, como no Histórico.
-    private var ultimos: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Últimos treinos").rotulo()
-                Spacer()
-                Button("Ver tudo", action: verHistorico)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
-            .padding(.top, 4)
-            ForEach(terminados.prefix(3)) { treino in
-                NavigationLink(value: TreinoAntigo(treino: treino)) {
-                    HStack {
-                        LinhaTreino(treino: treino, unidade: unidade)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Tema.texto2)
-                    }
-                    .padding(.vertical, 10)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Rectangle().fill(Tema.linha).frame(height: 1)
-            }
-        }
-        .overlay(alignment: .top) { Rectangle().fill(Tema.linha).frame(height: 1) }
     }
 
     /// As outras rotinas, logo por baixo do botão: um toque escolhe-a como a de hoje.
@@ -275,27 +168,8 @@ struct TreinarView: View {
         return terminados.first { $0.routineID == id }?.startedAt
     }
 
-    private func resumo(_ rotina: Routine) -> String {
-        var partes: [String] = []
-        if let data = ultimaVez(rotina) {
-            partes.append("Última vez " + data.formatted(.relative(presentation: .named)))
-        }
-        let n = rotina.sortedItems.count
-        partes.append(n == 1 ? "1 exercício" : "\(n) exercícios")
-        return partes.joined(separator: " · ")
-    }
-
     private func decorrer(_ treino: Workout) -> String {
         "\(treino.doneSets.count) de \(treino.allSets.count) séries feitas"
-    }
-
-    private var diasTreinados: [(dia: Date, treinou: Bool)] {
-        let cal = Calendar.current
-        guard let semana = cal.dateInterval(of: .weekOfYear, for: .now) else { return [] }
-        let feitos = Set(terminados.map { cal.startOfDay(for: $0.startedAt) })
-        return (0..<7).compactMap { i in
-            cal.date(byAdding: .day, value: i, to: semana.start).map { ($0, feitos.contains($0)) }
-        }
     }
 
     /// Semanas seguidas, a contar desta (ou da passada, se esta ainda não tem treino).
@@ -398,71 +272,221 @@ private struct ListaExercicios: View {
     }
 }
 
-/// Os sete dias da semana: número do dia, ponto por baixo se treinaste, aro se é hoje.
-private struct Semana: View {
-    let dias: [(dia: Date, treinou: Bool)]
+// MARK: - Painel (ecrã inicial)
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Esta semana").rotulo()
-                Spacer()
-                Text(resumo)
-                    .font(.footnote)
-                    .foregroundStyle(Tema.texto2)
+extension TreinarView {
+    /// Data pequena e uma saudação grande, com as definições ao lado.
+    var saudacaoTopo: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(hoje).rotulo()
+                Text(saudacao)
+                    .font(.system(size: 34, weight: .heavy))
+                    .tracking(-0.8)
+                    .accessibilityAddTraits(.isHeader)
             }
-            HStack(spacing: 0) {
-                ForEach(dias, id: \.dia) { d in
-                    let ehHoje = Calendar.current.isDateInToday(d.dia)
-                    VStack(spacing: 4) {
-                        Text(d.dia.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Tema.texto2)
-                        Text(d.dia.formatted(.dateTime.day()))
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(d.treinou || ehHoje ? Color.primary : Tema.texto2)
-                            .frame(width: 34, height: 34)
-                            .overlay {
-                                if ehHoje { Circle().strokeBorder(Color.primary, lineWidth: 1.5) }
-                            }
-                        Circle()
-                            .fill(d.treinou ? Color.accentColor : .clear)
-                            .frame(width: 6, height: 6)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            // Sete colunas: com texto maior, os dias apareciam como "…".
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            Spacer(minLength: 12)
+            definicoes
         }
-        .padding(.top, 14)
-        .overlay(alignment: .top) { Rectangle().fill(Tema.linha).frame(height: 1) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Esta semana: \(resumo)")
+        .padding(.top, 12)
     }
 
-    private var feitos: Int { dias.filter(\.treinou).count }
-    /// Conta dias, não treinos: dois treinos no mesmo dia são um ponto só.
-    private var resumo: String { feitos == 1 ? "1 dia de treino" : "\(feitos) dias de treino" }
+    /// O cartão grande: o treino a decorrer, a rotina de hoje, ou o primeiro passo.
+    @ViewBuilder
+    var cartaoHoje: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let aberto = abertos.first {
+                Text("A decorrer").rotulo()
+                Text(aberto.title).font(.system(size: 34, weight: .heavy)).tracking(-1)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(decorrer(aberto)).font(.subheadline).foregroundStyle(Tema.texto2)
+                Button("Continuar treino") { caminho = NavigationPath([aberto]) }
+                    .buttonStyle(.principal)
+                // Sair do treino com a seta para trás não o termina. Sem isto, quem
+                // começava uma rotina por engano ficava preso nela.
+                Button("Descartar e escolher outra rotina", role: .destructive) { aDescartar = aberto }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            } else if let rotina = deHoje {
+                HStack {
+                    Text("Treino de hoje").rotulo()
+                    Spacer()
+                    Text(tempoEstimado(rotina)).font(.caption.weight(.semibold)).foregroundStyle(Tema.texto2)
+                }
+                tituloRotina(rotina.name)
+                if let data = ultimaVez(rotina) {
+                    Text("Última vez " + data.formatted(.relative(presentation: .named)))
+                        .font(.subheadline).foregroundStyle(Tema.texto2)
+                }
+                ListaExercicios(rotina: rotina, unidade: unidade)
+                Button("Começar \(rotina.name)") { iniciar(rotina) }
+                    .buttonStyle(.principal)
+                Button("Começar treino vazio") { iniciar(nil) }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                Text("Primeiro passo").rotulo()
+                Text("Primeira pedra").font(.system(size: 34, weight: .heavy)).tracking(-1)
+                Text("Cria uma rotina no separador Rotinas, ou começa já e escolhe os exercícios à medida.")
+                    .font(.subheadline).foregroundStyle(Tema.texto2)
+                Button("Começar treino vazio") { iniciar(nil) }
+                    .buttonStyle(.principal)
+            }
+        }
+        .padding(18)
+        .background(Tema.superficie, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    }
+
+    /// Quatro cartões pequenos: os últimos 7 dias, a sequência, o mês e o último treino.
+    var grelha: some View {
+        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            GridRow {
+                Mosaico(titulo: "Últimos 7 dias") {
+                    SorrisoSemana(dias: ultimos7, linha: 9)
+                        .frame(width: 112, height: 64)
+                        .frame(maxWidth: .infinity)
+                    Text(diasTexto).font(.subheadline.weight(.semibold))
+                }
+                Mosaico(titulo: "Sequência") {
+                    Text("\(semanasSeguidas)").font(.system(size: 44, weight: .heavy).monospacedDigit())
+                    Text(semanasSeguidas == 1 ? "semana a treinar" : "semanas seguidas a treinar")
+                        .font(.subheadline).foregroundStyle(Tema.texto2)
+                }
+            }
+            GridRow {
+                Button(action: verHistorico) {
+                    Mosaico(titulo: "Este mês") {
+                        Text("\(treinosMes)").font(.system(size: 44, weight: .heavy).monospacedDigit())
+                        Text("\(treinosMes == 1 ? "treino" : "treinos") · \(volumeMes.valor) \(volumeMes.unidade)")
+                            .font(.subheadline).foregroundStyle(Tema.texto2)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Abre o histórico")
+                if let ultimo = terminados.first {
+                    NavigationLink(value: TreinoAntigo(treino: ultimo)) {
+                        Mosaico(titulo: "Último treino") {
+                            Text(ultimo.title).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(ultimo.startedAt.formatted(.relative(presentation: .named)))
+                                .font(.subheadline).foregroundStyle(Tema.texto2)
+                            Text(unidade.volume(ultimo.volumeKg)).font(.subheadline.weight(.semibold).monospacedDigit())
+                        }
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Mosaico(titulo: "Último treino") {
+                        Text("Ainda nenhum").font(.subheadline).foregroundStyle(Tema.texto2)
+                    }
+                }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var diasTexto: String {
+        let n = ultimos7.filter(\.treinou).count
+        return n == 1 ? "1 treino" : "\(n) treinos"
+    }
+
+    /// Os últimos sete dias, acabando hoje: à segunda-feira o arco não fica vazio.
+    private var ultimos7: [(dia: Date, treinou: Bool)] {
+        let cal = Calendar.current
+        let hoje = cal.startOfDay(for: .now)
+        let feitos = Set(terminados.map { cal.startOfDay(for: $0.startedAt) })
+        return (0..<7).reversed().compactMap { i in
+            cal.date(byAdding: .day, value: -i, to: hoje).map { ($0, feitos.contains($0)) }
+        }
+    }
+
+    private var saudacao: String {
+        let h = Calendar.current.component(.hour, from: .now)
+        return h < 6 ? "Boa noite" : h < 13 ? "Bom dia" : h < 20 ? "Boa tarde" : "Boa noite"
+    }
+
+    /// Estimativa grosseira: 45 s por série mais o descanso de cada exercício.
+    private func tempoEstimado(_ rotina: Routine) -> String {
+        let geral = UserDefaults.standard.object(forKey: Preferencias.descanso) as? Int ?? 90
+        let s = rotina.sortedItems.reduce(0) { t, i in
+            let d = (i.exercise?.restSeconds ?? 0) > 0 ? i.exercise!.restSeconds : geral
+            return t + (i.targetSets + i.warmupSets) * (45 + d)
+        }
+        return "cerca de \(max(s / 60, 1)) min"
+    }
+
+    /// O nome da rotina é também um menu: toca para escolher outra.
+    private func tituloRotina(_ titulo: String) -> some View {
+        Menu {
+            Picker("Rotina", selection: Binding(get: { deHoje?.persistentModelID }, set: { escolhida = $0 })) {
+                ForEach(comExercicios) { Text($0.name).tag(Optional($0.persistentModelID)) }
+            }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(titulo).font(.system(size: 34, weight: .heavy)).tracking(-1)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                if comExercicios.count > 1 {
+                    Image(systemName: "chevron.down").font(.title3.weight(.bold)).foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(comExercicios.count < 2)
+        .accessibilityLabel("Rotina: \(titulo). Toca para escolher outra.")
+    }
 }
 
-/// Um número grande com unidade pequena e legenda por baixo.
-private struct Numero: View {
-    let valor: String
-    let unidade: String
-    let legenda: String
+/// O arco do logo (o Sorriso), dividido em sete dias. A azul, os dias com treino;
+/// a pedra fica sempre no fim, em hoje.
+struct SorrisoSemana: View {
+    let dias: [(dia: Date, treinou: Bool)]
+    var linha: CGFloat = 12
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(valor).font(.title2.weight(.bold).monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(unidade).font(.subheadline.weight(.semibold)).foregroundStyle(Tema.texto2)
+        Canvas { ctx, size in
+            let r = (size.width - linha) / 2
+            let c = CGPoint(x: size.width / 2, y: linha / 2)
+            let passo = 180.0 / Double(max(dias.count, 1)), folga = 2.2
+            func ponto(_ graus: Double, _ raio: CGFloat) -> CGPoint {
+                let a = graus * .pi / 180
+                return CGPoint(x: c.x + raio * cos(a), y: c.y + raio * sin(a))
             }
-            Text(legenda).font(.caption).foregroundStyle(Tema.texto2)
+            for (i, d) in dias.enumerated() {
+                let a0 = 180 - Double(i) * passo - folga, a1 = 180 - Double(i + 1) * passo + folga
+                var p = Path()
+                for k in 0...16 {
+                    let g = a0 + (a1 - a0) * Double(k) / 16
+                    if k == 0 { p.move(to: ponto(g, r)) } else { p.addLine(to: ponto(g, r)) }
+                }
+                ctx.stroke(p, with: .color(d.treinou ? .accentColor : Tema.linha),
+                           style: StrokeStyle(lineWidth: linha, lineCap: .round))
+            }
+            // A pedra, por dentro do arco, junto ao último dia (hoje).
+            let g = 180 - (Double(dias.count) - 0.5) * passo
+            let raioPedra = linha * 1.05
+            let centro = ponto(g, r - linha / 2 - raioPedra - linha * 0.35)
+            ctx.fill(Path(ellipseIn: CGRect(x: centro.x - raioPedra, y: centro.y - raioPedra,
+                                            width: raioPedra * 2, height: raioPedra * 2)),
+                     with: .color(.primary))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement()
+        .accessibilityLabel("Últimos 7 dias: \(dias.filter(\.treinou).count) com treino")
+    }
+}
+
+/// Um cartão pequeno da grelha: rótulo em cima, conteúdo em baixo.
+private struct Mosaico<Conteudo: View>: View {
+    let titulo: String
+    @ViewBuilder let conteudo: () -> Conteudo
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(titulo).rotulo()
+            Spacer(minLength: 4)
+            conteudo()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .topLeading)
+        .background(Tema.superficie, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

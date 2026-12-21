@@ -16,7 +16,7 @@
 [Português](README.pt-PT.md)
 
 <p>
-  <img src="docs/inicio.png" width="200" alt="Home screen: today's suggested routine, with the other routines one tap away">
+  <img src="docs/inicio.png" width="200" alt="Home screen: today's workout card and a grid with the last 7 days, streak, month and last workout">
   <img src="docs/treino.png" width="200" alt="Active workout: a warm-up and one set done, rep range 6–10, rest timer counting down">
   <img src="docs/rotina.png" width="200" alt="Routine editor: sets, rep range, warm-up and rest for each exercise">
   <img src="docs/exercicio.png" width="200" alt="Exercise screen: records and estimated 1RM over time">
