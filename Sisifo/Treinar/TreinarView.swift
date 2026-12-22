@@ -24,8 +24,8 @@ struct TreinarView: View {
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
     @AppStorage(Preferencias.pedidoComecar) private var pedidoComecar = false
     @Environment(\.scenePhase) private var fase
-    /// Tamanho do título grande. @ScaledMetric faz-o crescer com o Dynamic Type.
-    @ScaledMetric(relativeTo: .largeTitle) private var tamanhoTitulo: CGFloat = 52
+    /// O tamanho de letra escolhido nas Definições do iPhone.
+    @Environment(\.dynamicTypeSize) private var tamanhoLetra
 
     /// NavigationPath e não [Workout]: daqui abrem-se dois ecrãs diferentes
     /// (o treino a decorrer e o detalhe de um treino antigo).
@@ -237,21 +237,29 @@ private struct ListaExercicios: View {
     let rotina: Routine
     let unidade: UnidadePeso
     private let maximo = 4
+    @Environment(\.dynamicTypeSize) private var tamanhoLetra
 
     var body: some View {
         let itens = rotina.sortedItems
+        let grande = tamanhoLetra.isAccessibilitySize
+        // Com letra de acessibilidade, o alvo passa para baixo do nome: lado a lado não cabem.
+        let nomeEAlvo = grande
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 14))
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(itens.prefix(maximo).enumerated()), id: \.element.id) { i, item in
                 if i > 0 { Rectangle().fill(Tema.linha).frame(height: 1).padding(.leading, 62) }
                 HStack(spacing: 14) {
                     Pictograma(exercicio: item.exercise)
-                    Text(item.exercise?.name ?? "Exercício apagado")
-                        .font(.body.weight(.semibold))
-                        .lineLimit(2)
-                    Spacer(minLength: 8)
-                    Text(alvo(item))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(Tema.texto2)
+                    nomeEAlvo {
+                        Text(item.exercise?.name ?? "Exercício apagado")
+                            .font(.body.weight(.semibold))
+                            .lineLimit(grande ? nil : 2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(alvo(item))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Tema.texto2)
+                    }
                 }
                 .padding(.vertical, 8)
             }
@@ -281,7 +289,7 @@ extension TreinarView {
             VStack(alignment: .leading, spacing: 4) {
                 Text(hoje).rotulo()
                 Text(saudacao)
-                    .font(.system(size: 34, weight: .heavy))
+                    .letraPesada(34)
                     .tracking(-0.8)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -297,8 +305,8 @@ extension TreinarView {
         VStack(alignment: .leading, spacing: 12) {
             if let aberto = abertos.first {
                 Text("A decorrer").rotulo()
-                Text(aberto.title).font(.system(size: 34, weight: .heavy)).tracking(-1)
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(aberto.title).letraPesada(34).tracking(-1)
+                    .lineLimit(tamanhoLetra.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6)
                 Text(decorrer(aberto)).font(.subheadline).foregroundStyle(Tema.texto2)
                 Button("Continuar treino") { caminho = NavigationPath([aberto]) }
                     .buttonStyle(.principal)
@@ -308,9 +316,11 @@ extension TreinarView {
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
             } else if let rotina = deHoje {
-                HStack {
-                    Text("Treino de hoje").rotulo()
-                    Spacer()
+                let topo = tamanhoLetra.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout())
+                topo {
+                    Text("Treino de hoje").rotulo().frame(maxWidth: .infinity, alignment: .leading)
                     Text(tempoEstimado(rotina)).font(.caption.weight(.semibold)).foregroundStyle(Tema.texto2)
                 }
                 tituloRotina(rotina.name)
@@ -326,7 +336,7 @@ extension TreinarView {
                     .frame(maxWidth: .infinity, minHeight: 44)
             } else {
                 Text("Primeiro passo").rotulo()
-                Text("Primeira pedra").font(.system(size: 34, weight: .heavy)).tracking(-1)
+                Text("Primeira pedra").letraPesada(34).tracking(-1)
                 Text("Cria uma rotina no separador Rotinas, ou começa já e escolhe os exercícios à medida.")
                     .font(.subheadline).foregroundStyle(Tema.texto2)
                 Button("Começar treino vazio") { iniciar(nil) }
@@ -338,9 +348,13 @@ extension TreinarView {
     }
 
     /// Quatro cartões pequenos: os últimos 7 dias, a sequência, o mês e o último treino.
+    /// Dois a dois; com letra de acessibilidade, um por linha, para o texto caber.
     var grelha: some View {
-        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
+        let linha = tamanhoLetra.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return VStack(spacing: 12) {
+            linha {
                 Mosaico(titulo: "Últimos 7 dias") {
                     SorrisoSemana(dias: ultimos7, linha: 9)
                         .frame(width: 112, height: 64)
@@ -348,15 +362,15 @@ extension TreinarView {
                     Text(diasTexto).font(.subheadline.weight(.semibold))
                 }
                 Mosaico(titulo: "Sequência") {
-                    Text("\(semanasSeguidas)").font(.system(size: 44, weight: .heavy).monospacedDigit())
+                    Text("\(semanasSeguidas)").letraPesada(44).monospacedDigit()
                     Text(semanasSeguidas == 1 ? "semana a treinar" : "semanas seguidas a treinar")
                         .font(.subheadline).foregroundStyle(Tema.texto2)
                 }
             }
-            GridRow {
+            linha {
                 Button(action: verHistorico) {
                     Mosaico(titulo: "Este mês") {
-                        Text("\(treinosMes)").font(.system(size: 44, weight: .heavy).monospacedDigit())
+                        Text("\(treinosMes)").letraPesada(44).monospacedDigit()
                         Text("\(treinosMes == 1 ? "treino" : "treinos") · \(volumeMes.valor) \(volumeMes.unidade)")
                             .font(.subheadline).foregroundStyle(Tema.texto2)
                     }
@@ -380,7 +394,8 @@ extension TreinarView {
                 }
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        // Os cartões da mesma linha ficam com a altura do mais alto, e não mais.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var diasTexto: String {
@@ -421,8 +436,8 @@ extension TreinarView {
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(titulo).font(.system(size: 34, weight: .heavy)).tracking(-1)
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(titulo).letraPesada(34).tracking(-1)
+                    .lineLimit(tamanhoLetra.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6)
                 if comExercicios.count > 1 {
                     Image(systemName: "chevron.down").font(.title3.weight(.bold)).foregroundStyle(Color.accentColor)
                 }
@@ -489,4 +504,22 @@ private struct Mosaico<Conteudo: View>: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
+}
+
+/// Letra grande e pesada que cresce com o tamanho de letra do iPhone.
+/// `.system(size: 34)` sozinho fica sempre a 34; @ScaledMetric multiplica-o.
+private struct LetraPesada: ViewModifier {
+    @ScaledMetric private var tamanho: CGFloat
+
+    init(_ tamanho: CGFloat) {
+        _tamanho = ScaledMetric(wrappedValue: tamanho, relativeTo: .largeTitle)
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: tamanho, weight: .heavy))
+    }
+}
+
+private extension View {
+    func letraPesada(_ tamanho: CGFloat) -> some View { modifier(LetraPesada(tamanho)) }
 }
