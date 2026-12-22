@@ -177,15 +177,14 @@ struct TreinoAtivoView: View {
 
     /// A primeira série por fazer do treino: é a que fica realçada.
     private var serieAtual: PersistentIdentifier? {
-        treino.groups.lazy.flatMap(\.sets).first { !$0.isDone }?.persistentModelID
+        treino.serieAtual?.persistentModelID
     }
 
     private func marcar(_ serie: WorkoutSet, em grupo: ExerciseGroup) {
         campoAtivo = nil
         tentar {
             let feita = try gestor.alternar(serie, em: grupo)
-            // Descanso do exercício, se tiver um; senão o das Definições.
-            let segundos = (grupo.exercise?.restSeconds ?? 0) > 0 ? grupo.exercise!.restSeconds : descanso
+            let segundos = grupo.segundosDescanso(padrao: descanso)
             mudarDescanso(feita && descansoAutomatico ? Date.now.addingTimeInterval(Double(segundos)) : nil)
         }
     }
@@ -202,14 +201,8 @@ struct TreinoAtivoView: View {
         AtividadeTreino.atualizar(treino, proxima: proximaSerie)
     }
 
-    /// "Supino plano com barra, 62,5 kg × 8", para a notificação.
-    private var proximaSerie: String? {
-        guard let id = serieAtual,
-              let serie = treino.allSets.first(where: { $0.persistentModelID == id }) else { return nil }
-        let nome = serie.exercise?.name ?? serie.exerciseName
-        if serie.exercise?.kind == .time { return "\(nome), \(serie.durationSeconds) s" }
-        return serie.weightKg > 0 ? "\(nome), \(unidade.texto(serie.weightKg)) × \(serie.reps)" : "\(nome), \(serie.reps) reps"
-    }
+    /// O texto da próxima série, para a notificação e a Live Activity.
+    private var proximaSerie: String? { treino.textoSerieAtual(unidade) }
 
     /// Número que aparece em cada série: "A" no aquecimento, e as outras contam-se sem ele.
     static func numeros(_ series: [WorkoutSet]) -> [String] {

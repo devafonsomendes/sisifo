@@ -81,7 +81,7 @@ Precisa de Xcode 26 ou mais recente (usa Liquid Glass onde existe, e continua a 
 - [x] Gráficos de evolução e recordes
 - [x] Exportar para CSV e cópia de segurança JSON
 - [x] Live Activity do descanso e atalho "Começar treino"
-- [ ] Marcar a série a partir da Live Activity
+- [x] Marcar a série e somar 30 s ao descanso a partir da Live Activity
 - [ ] App em inglês
 - [ ] Sincronização iCloud
 

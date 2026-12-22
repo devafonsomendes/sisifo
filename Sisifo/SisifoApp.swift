@@ -6,6 +6,12 @@ import SwiftData
 struct SisifoApp: App {
     private let baseDeDados = Result { try BaseDeDados.abrir() }
 
+    init() {
+        // Os botões da Live Activity podem acordar a app sem a abrir: têm de ficar
+        // ligados já aqui, antes de haver ecrãs.
+        if case .success(let container) = baseDeDados { AcoesAtividade.ligar(container) }
+    }
+
     var body: some Scene {
         WindowGroup {
             switch baseDeDados {
