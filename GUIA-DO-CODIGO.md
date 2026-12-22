@@ -103,6 +103,12 @@ O menu ⋯ de cada exercício tem ver recordes, mover, trocar, remover e a calcu
 
 **`SisifoTests/GestorTreinoTests.swift`** testa as regras do treino e verifica que o modelo cumpre as regras do iCloud. **`SisifoTests/ExerciciosIniciaisTests.swift`** testa o catálogo, a pesquisa por sinónimos e confirma que todos os exercícios têm pictograma. **`SisifoTests/MelhoriasTests.swift`** testa a progressão, o aquecimento, mexer em exercícios a meio, a migração dos dados antigos, a cópia de segurança e as contas do 1RM e dos discos. **`SisifoTests/RevisaoTests.swift`** testa os bugs da revisão da v0.5 (a rotina sugerida no ecrã inicial, a cópia de segurança) e o intervalo de repetições: só sobe no topo, o aquecimento vem da rotina, os dados antigos e a cópia levam o intervalo. **`SisifoTests/ExportarCSVTests.swift`** confirma que o CSV só leva as séries feitas e respeita as regras do formato. Correm com ⌘U no Xcode, e cada teste usa uma base de dados só em memória.
 
+**`.github/workflows/testes.yml`** é a receita que o GitHub segue a cada push: arranca um Mac alugado por minutos, descarrega o código e corre `xcodebuild test` num simulador. Se um teste falhar, o commit fica com um ✗ vermelho no GitHub. Chama-se integração contínua (CI). `CODE_SIGNING_ALLOWED=NO` dispensa a assinatura, porque no simulador não é precisa e esse Mac não tem o teu certificado.
+
+## Letra que cresce
+
+No ecrã inicial, `.letraPesada(34)` é um `ViewModifier` com `@ScaledMetric`: o 34 é o tamanho com a letra normal do iPhone e sobe com ela. `.font(.system(size: 34))` sozinho ficava sempre igual. Com os tamanhos de acessibilidade (`dynamicTypeSize.isAccessibilitySize`), `AnyLayout` troca as filas por colunas, porque letra enorme lado a lado não cabe.
+
 ## Para praticares
 
 1. Fácil: acrescenta um exercício a `exercicios.json`. Porque é que aparece mesmo com a app já instalada, e o que acontece se depois lhe mudares o `id`? (Pista: `sincronizar`.)

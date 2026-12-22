@@ -1,0 +1,39 @@
+# Corre os testes da Sísifo num Mac do GitHub, a cada push e em cada pull request.
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # botão "Run workflow" no separador Actions
+
+# Só precisa de ler o código.
+permissions:
+  contents: read
+
+# Um push novo no mesmo ramo cancela a corrida anterior, que já não interessa.
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: macos-26 # traz o Xcode 26, o mínimo que o README promete
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Correr os testes
+        run: |
+          xcodebuild test \
+            -project Sisifo.xcodeproj -scheme Sisifo \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath Testes.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Se algo falhar, guarda o relatório para abrir no Xcode.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: Testes.xcresult
+          path: Testes.xcresult
+          retention-days: 7

@@ -72,7 +72,7 @@ SwiftUI e SwiftData, ActivityKit e WidgetKit (Live Activity), notificações loc
 
 ## Correr
 
-Precisa de Xcode 26 ou mais recente (usa Liquid Glass onde existe, e continua a correr no iOS 17). Abre `Sisifo.xcodeproj` e carrega em ⌘R; os testes correm com ⌘U. Para instalar num iPhone, vê [INSTALAR.md](INSTALAR.md).
+Precisa de Xcode 26 ou mais recente (usa Liquid Glass onde existe, e continua a correr no iOS 17). Abre `Sisifo.xcodeproj` e carrega em ⌘R; os testes correm com ⌘U, e o GitHub corre-os sozinho a cada push. Para instalar num iPhone, vê [INSTALAR.md](INSTALAR.md).
 
 ## A seguir
 

@@ -6,6 +6,7 @@
 
 **A one-tap workout log for iPhone.** Every set comes pre-filled with what you lifted last time. Did the same? Tap ✓ and you are done.
 
+[![Tests](https://github.com/devafonsomendes/sisifo/actions/workflows/testes.yml/badge.svg?branch=main)](https://github.com/devafonsomendes/sisifo/actions/workflows/testes.yml)
 ![Swift](https://img.shields.io/badge/Swift-5_mode-F05138?logo=swift&logoColor=white)
 ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-000000?logo=apple&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
@@ -129,6 +130,8 @@ Press ⌘R to run in the simulator and ⌘U to run the tests. From the command l
 xcodebuild test -project Sisifo.xcodeproj -scheme Sisifo \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
+
+GitHub Actions runs the same tests on every push ([testes.yml](.github/workflows/testes.yml)).
 
 To install on your own iPhone with a free Apple ID, see [INSTALAR.md](INSTALAR.md) (Portuguese).
 
