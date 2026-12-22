@@ -139,7 +139,7 @@ To install on your own iPhone with a free Apple ID, see [INSTALAR.md](INSTALAR.m
 - [x] Charts and personal records (Swift Charts)
 - [x] CSV export and JSON backup with restore
 - [x] Rest timer Live Activity and a "Start workout" shortcut
-- [ ] Mark a set from the Live Activity
+- [x] Mark a set and add 30 s of rest from the Live Activity
 - [ ] English localisation
 - [ ] iCloud sync
 

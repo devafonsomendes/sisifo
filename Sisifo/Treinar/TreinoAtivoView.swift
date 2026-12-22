@@ -11,6 +11,7 @@ struct TreinoAtivoView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var fase
     @AppStorage(Preferencias.unidade) private var unidade = UnidadePeso.kg
     @AppStorage(Preferencias.descanso) private var descanso = 90
     @AppStorage(Preferencias.descansoAutomatico) private var descansoAutomatico = true
@@ -100,6 +101,13 @@ struct TreinoAtivoView: View {
         .confirmarApagarSerie($serieAApagar) { s in tentar { try gestor.apagar(s) } }
         .alertaErro($erro)
         .onChange(of: campoAtivo) { _, novo in mudouCampo(para: novo) }
+        // Bloquear a meio de um campo também o fecha: o botão ✓ do ecrã bloqueado
+        // marca a série seguinte, que já tem de ter o peso novo.
+        .onChange(of: fase) { _, f in
+            guard f != .active else { return }
+            campoAtivo = nil
+            acabarPeso()
+        }
         // Com a opção ligada (Definições), o ecrã não se apaga durante o treino.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = ecraLigado
@@ -189,15 +197,14 @@ struct TreinoAtivoView: View {
 
     /// A primeira série por fazer do treino: é a que fica realçada.
     private var serieAtual: PersistentIdentifier? {
-        treino.groups.lazy.flatMap(\.sets).first { !$0.isDone }?.persistentModelID
+        treino.serieAtual?.persistentModelID
     }
 
     private func marcar(_ serie: WorkoutSet, em grupo: ExerciseGroup) {
         campoAtivo = nil
         tentar {
             let feita = try gestor.alternar(serie, em: grupo)
-            // Descanso do exercício, se tiver um; senão o das Definições.
-            let segundos = (grupo.exercise?.restSeconds ?? 0) > 0 ? grupo.exercise!.restSeconds : descanso
+            let segundos = grupo.segundosDescanso(padrao: descanso)
             mudarDescanso(feita && descansoAutomatico ? Date.now.addingTimeInterval(Double(segundos)) : nil)
         }
     }
@@ -218,7 +225,11 @@ struct TreinoAtivoView: View {
         guard !serie.isDeleted, serie.modelContext != nil else { return }
         tentar { try gestor.propagarPeso(de: serie, antes: pesoAntes, em: treino) }
         // A notificação e a Live Activity dizem o peso da próxima série.
-        if let fim = treino.restEndsAt, fim > .now { mudarDescanso(fim) }
+        if let fim = treino.restEndsAt, fim > .now {
+            mudarDescanso(fim)
+        } else {
+            AtividadeTreino.atualizar(treino, proxima: proximaSerie)
+        }
     }
 
     /// Tira ou acrescenta segundos ao descanso. Tirar mais do que falta acaba-o já.
@@ -239,14 +250,8 @@ struct TreinoAtivoView: View {
         AtividadeTreino.atualizar(treino, proxima: proximaSerie)
     }
 
-    /// "Supino plano com barra, 62,5 kg × 8", para a notificação.
-    private var proximaSerie: String? {
-        guard let id = serieAtual,
-              let serie = treino.allSets.first(where: { $0.persistentModelID == id }) else { return nil }
-        let nome = serie.exercise?.name ?? serie.exerciseName
-        if serie.exercise?.kind == .time { return "\(nome), \(serie.durationSeconds) s" }
-        return serie.weightKg > 0 ? "\(nome), \(unidade.texto(serie.weightKg)) × \(serie.reps)" : "\(nome), \(serie.reps) reps"
-    }
+    /// O texto da próxima série, para a notificação e a Live Activity.
+    private var proximaSerie: String? { treino.textoSerieAtual(unidade) }
 
     /// Número que aparece em cada série: "A" no aquecimento, e as outras contam-se sem ele.
     static func numeros(_ series: [WorkoutSet]) -> [String] {

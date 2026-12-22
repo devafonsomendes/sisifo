@@ -68,6 +68,11 @@ struct TreinarView: View {
             .onChange(of: fase) { _, f in
                 if f == .active && pedidoComecar { atenderPedido() }
                 AtividadeTreino.arrumar(emCurso: abertos.first)
+                // Ao bloquear ou sair, o ecrã bloqueado fica com o peso e a ordem que
+                // acabaste de mudar: é essa a série que o botão ✓ vai marcar.
+                if f != .active, let treino = abertos.first {
+                    Task { await AtividadeTreino.refrescar(treino, proxima: treino.textoSerieAtual(unidade)) }
+                }
             }
             .onAppear { AtividadeTreino.arrumar(emCurso: abertos.first) }
             .alertaErro($erro)
