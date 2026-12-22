@@ -13,6 +13,10 @@ struct TreinoAtividade: ActivityAttributes {
         var fimDescanso: Date?
         /// "Supino plano com barra, 62,5 kg × 8"
         var proxima: String?
+        /// Que série é essa (posição do exercício e da série), para o botão ✓ saber
+        /// o que marcar; nil = estão todas feitas e o botão não aparece.
+        var exercicio: Int?
+        var serie: Int?
         var feitas: Int
         var total: Int
     }

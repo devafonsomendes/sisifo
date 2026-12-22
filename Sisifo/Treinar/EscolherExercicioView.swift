@@ -6,11 +6,21 @@ struct EscolherExercicioView: View {
     let aoEscolher: (Exercise) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
     @Query(sort: \Exercise.name) private var exercicios: [Exercise]
     @State private var pesquisa = ""
     @State private var musculo: String?
     @State private var aCriar = false
     @State private var aVer: Exercise?
+
+    /// Os que fizeste nos últimos treinos, do mais recente para o mais antigo.
+    @State private var recentes: [Exercise] = []
+
+    /// Até seis, do músculo escolhido. Durante uma pesquisa saem, para não tapar os resultados.
+    private var recentesVisiveis: [Exercise] {
+        guard pesquisa.isEmpty else { return [] }
+        return Array(recentes.filter { musculo == nil || $0.muscleGroup == musculo }.prefix(6))
+    }
 
     private var filtrados: [Exercise] {
         exercicios.filter { ex in
@@ -21,31 +31,21 @@ struct EscolherExercicioView: View {
 
     var body: some View {
         NavigationStack {
-            List(filtrados) { exercicio in
-                Button {
-                    escolher(exercicio)
-                } label: {
-                    HStack(spacing: 12) {
-                        Pictograma(exercicio: exercicio, lado: 44)
-                        VStack(alignment: .leading) {
-                            Text(exercicio.name).foregroundStyle(Color.primary)
-                            Text("\(exercicio.muscleGroup) · \(exercicio.equipment)")
-                                .font(.caption)
-                                .foregroundStyle(Tema.texto2)
-                        }
+            List {
+                if !recentesVisiveis.isEmpty {
+                    Section {
+                        ForEach(recentesVisiveis) { linha($0) }
+                    } header: {
+                        Text("Recentes").rotulo()
                     }
                 }
-                .contextMenu {
-                    Button(exercicio.isCustom ? "Ver, editar ou apagar" : "Ver recordes e notas", systemImage: "info.circle") {
-                        aVer = exercicio
-                    }
+                Section {
+                    ForEach(filtrados) { linha($0) }
+                } header: {
+                    if !recentesVisiveis.isEmpty { Text("Todos").rotulo() }
                 }
-                .swipeActions(edge: .leading) {
-                    Button("Detalhes", systemImage: "info.circle") { aVer = exercicio }.tint(Color.accentColor)
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparatorTint(Tema.linha)
             }
+            .onAppear { recentes = (try? GestorTreino.recentes(em: context)) ?? [] }
             .navigationDestination(item: $aVer) { ExercicioView(exercicio: $0) }
             .overlay {
                 if filtrados.isEmpty {
@@ -75,6 +75,32 @@ struct EscolherExercicioView: View {
                 NovoExercicioView(nomeInicial: pesquisa, musculoInicial: musculo) { escolher($0) }
             }
         }
+    }
+
+    private func linha(_ exercicio: Exercise) -> some View {
+        Button {
+            escolher(exercicio)
+        } label: {
+            HStack(spacing: 12) {
+                Pictograma(exercicio: exercicio, lado: 44)
+                VStack(alignment: .leading) {
+                    Text(exercicio.name).foregroundStyle(Color.primary)
+                    Text("\(exercicio.muscleGroup) · \(exercicio.equipment)")
+                        .font(.caption)
+                        .foregroundStyle(Tema.texto2)
+                }
+            }
+        }
+        .contextMenu {
+            Button(exercicio.isCustom ? "Ver, editar ou apagar" : "Ver recordes e notas", systemImage: "info.circle") {
+                aVer = exercicio
+            }
+        }
+        .swipeActions(edge: .leading) {
+            Button("Detalhes", systemImage: "info.circle") { aVer = exercicio }.tint(Color.accentColor)
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparatorTint(Tema.linha)
     }
 
     /// Uma fila de cápsulas que desliza para o lado: Todos, Peito, Costas, Bíceps...

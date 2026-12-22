@@ -95,6 +95,21 @@ extension View {
     }
 }
 
+extension View {
+    /// Pergunta antes de apagar uma série já feita, no treino e no histórico.
+    func confirmarApagarSerie(_ serie: Binding<WorkoutSet?>, apagar: @escaping (WorkoutSet) -> Void) -> some View {
+        confirmationDialog(
+            "Apagar esta série?",
+            isPresented: Binding(get: { serie.wrappedValue != nil }, set: { if !$0 { serie.wrappedValue = nil } }),
+            titleVisibility: .visible, presenting: serie.wrappedValue
+        ) { s in
+            Button("Apagar série", role: .destructive) { apagar(s) }
+        } message: { s in
+            Text("Já a fizeste (\(s.exercise?.name ?? s.exerciseName)). Não há forma de a recuperar.")
+        }
+    }
+}
+
 private struct ConfirmarApagarTreino: ViewModifier {
     @Binding var treino: Workout?
     let depois: () -> Void
@@ -126,12 +141,15 @@ struct DetalheTreinoView: View {
     @State private var aEditar = false
     @State private var aApagar: Workout?
     @State private var aVer: Exercise?
+    @State private var serieAApagar: WorkoutSet?
 
     var body: some View {
         List {
             Section {
                 if aEditar {
-                    DatePicker("Início", selection: $treino.startedAt)
+                    DatePicker("Início", selection: Binding(
+                        get: { treino.startedAt }, set: { treino.mudarInicio(para: $0) }
+                    ), in: ...treino.inicioMaximo)
                 } else {
                     LabeledContent("Data", value: treino.startedAt.formatted(date: .long, time: .shortened))
                 }
@@ -146,15 +164,14 @@ struct DetalheTreinoView: View {
                     ForEach(Array(grupo.sets.enumerated()), id: \.element.id) { i, serie in
                         if aEditar {
                             SerieEditavel(serie: serie, rotulo: numeros[i], porTempo: grupo.isTimed, unidade: unidade)
+                                .swipeActions(allowsFullSwipe: false) {
+                                    Button("Apagar") { serieAApagar = serie }.tint(.red)
+                                }
                         } else {
                             LabeledContent(serie.isWarmup ? "Aquecimento" : "Série \(numeros[i])",
                                            value: descricao(serie, porTempo: grupo.isTimed))
                         }
                     }
-                    .onDelete { indices in
-                        for i in indices { context.delete(grupo.sets[i]) }
-                    }
-                    .deleteDisabled(!aEditar)
                 } header: {
                     HStack {
                         Text(grupo.name)
@@ -183,6 +200,10 @@ struct DetalheTreinoView: View {
         }
         .sheet(item: $aVer) { ex in NavigationStack { ExercicioView(exercicio: ex, emFolha: true) } }
         .confirmarApagarTreino($aApagar) { dismiss() }
+        .confirmarApagarSerie($serieAApagar) {
+            context.delete($0)
+            try? context.save()
+        }
         .onDisappear { if context.hasChanges { try? context.save() } }
     }
 

@@ -16,14 +16,7 @@ enum AtividadeTreino {
             terminar()
             return
         }
-        let estado = TreinoAtividade.ContentState(
-            fimDescanso: treino.restEndsAt.flatMap { $0 > .now ? $0 : nil },
-            proxima: proxima,
-            feitas: treino.doneSets.count,
-            total: treino.allSets.count
-        )
-        // O iOS deixa de mostrar a atividade se a app não a atualizar em 8 horas.
-        let conteudo = ActivityContent(state: estado, staleDate: .now.addingTimeInterval(8 * 3600))
+        let conteudo = conteudo(treino, proxima: proxima)
         if let atual = Activity<TreinoAtividade>.activities.first(where: { mesmo($0, treino) }) {
             Task { await atual.update(conteudo) }
         } else {
@@ -32,6 +25,28 @@ enum AtividadeTreino {
                 content: conteudo
             )
         }
+    }
+
+    /// Atualiza a atividade deste treino, se houver uma; nunca cria outra.
+    /// Só devolve quando o iOS já recebeu os dados novos.
+    static func refrescar(_ treino: Workout, proxima: String?) async {
+        guard let atual = Activity<TreinoAtividade>.activities.first(where: { mesmo($0, treino) }) else { return }
+        await atual.update(conteudo(treino, proxima: proxima))
+    }
+
+    private static func conteudo(_ treino: Workout, proxima: String?) -> ActivityContent<TreinoAtividade.ContentState> {
+        let atual = treino.serieAtual
+        let estado = TreinoAtividade.ContentState(
+            fimDescanso: treino.restEndsAt.flatMap { $0 > .now ? $0 : nil },
+            proxima: proxima,
+            exercicio: atual?.exerciseOrder,
+            serie: atual?.order,
+            feitas: treino.doneSets.count,
+            total: treino.allSets.count
+        )
+        // A app não acorda no fim do descanso. O staleDate pede ao iOS para redesenhar a
+        // atividade a essa hora; sem ele, a contagem ficava parada em 0:00.
+        return ActivityContent(state: estado, staleDate: estado.fimDescanso ?? .now.addingTimeInterval(8 * 3600))
     }
 
     static func terminar() {

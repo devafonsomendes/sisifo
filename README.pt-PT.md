@@ -68,7 +68,7 @@ SwiftUI e SwiftData, ActivityKit e WidgetKit (Live Activity), notificações loc
 
 ## Testes
 
-39 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, dupla progressão pelo intervalo de repetições, aquecimento criado pela rotina, aquecimento fora do volume, mover/trocar/remover exercícios a meio, migração dos dados antigos, cópia de segurança de ida e volta sem duplicar, contas do 1RM e dos discos, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, pesquisa por sinónimos, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
+56 testes que cobrem as regras que, se falhassem, estragavam dados sem ninguém reparar: pré-preenchimento, dupla progressão pelo intervalo de repetições, aquecimento criado pela rotina, aquecimento fora do volume, mover/trocar/remover exercícios a meio, migração dos dados antigos, cópia de segurança de ida e volta sem duplicar, contas do 1RM e dos discos, séries por fazer descartadas, editar a rotina sem mudar o histórico, apagar em cascata, séries por tempo, catálogo de exercícios atualizado sem duplicar, pictogramas de todos os exercícios, pesquisa por sinónimos, conversão kg/lb, exportação CSV e compatibilidade com o CloudKit.
 
 ## Correr
 
@@ -81,7 +81,7 @@ Precisa de Xcode 26 ou mais recente (usa Liquid Glass onde existe, e continua a 
 - [x] Gráficos de evolução e recordes
 - [x] Exportar para CSV e cópia de segurança JSON
 - [x] Live Activity do descanso e atalho "Começar treino"
-- [ ] Marcar a série a partir da Live Activity
+- [x] Marcar a série e somar 30 s ao descanso a partir da Live Activity
 - [ ] App em inglês
 - [ ] Sincronização iCloud
 

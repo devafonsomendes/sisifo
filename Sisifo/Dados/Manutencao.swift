@@ -41,6 +41,11 @@ enum Manutencao {
                 mudou = true
             }
         }
+        // Até à v0.5, apagar um exercício deixava linhas vazias nas rotinas.
+        for item in try context.fetch(FetchDescriptor<RoutineItem>()) where item.exercise == nil {
+            context.delete(item)
+            mudou = true
+        }
         if mudou { try context.save() }
     }
 }

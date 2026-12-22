@@ -118,16 +118,25 @@ enum Sinonimos {
         "Cardio": ["aeróbio"],
     ]
 
-    /// `true` se o texto aparece no nome, no nome em inglês, num sinónimo ou no
-    /// grupo muscular. `localizedStandardContains` ignora maiúsculas e acentos,
+    /// `true` se cada palavra aparece no nome, no nome em inglês, num sinónimo, no
+    /// grupo muscular ou no equipamento. `localizedStandardContains` ignora maiúsculas e acentos,
     /// por isso "biceps", "Bíceps" e "bicep" dão todos o mesmo.
     static func corresponde(_ ex: Exercise, a texto: String) -> Bool {
-        let texto = texto.trimmingCharacters(in: .whitespaces)
-        guard !texto.isEmpty else { return true }
-        return ex.name.localizedStandardContains(texto)
+        // Palavra a palavra: "supino halteres" encontra "Supino plano com halteres".
+        let palavras = texto.split(whereSeparator: \.isWhitespace).map(String.init)
+        // "com", "de", "na" não dizem nada, a não ser que sejam a única coisa escrita.
+        let uteis = palavras.filter { !ligacoes.contains($0.lowercased()) }
+        return (uteis.isEmpty ? palavras : uteis).allSatisfy { contem(ex, palavra: $0) }
+    }
+
+    private static let ligacoes: Set = ["a", "o", "à", "ao", "com", "de", "do", "da", "e", "em", "na", "no", "para"]
+
+    private static func contem(_ ex: Exercise, palavra texto: String) -> Bool {
+        ex.name.localizedStandardContains(texto)
             || ex.nameEn.localizedStandardContains(texto)
             || (porSeed[ex.seedID] ?? []).contains { $0.localizedStandardContains(texto) }
             || ex.muscleGroup.localizedStandardContains(texto)
+            || ex.equipment.localizedStandardContains(texto)
             || (grupos[ex.muscleGroup] ?? []).contains { $0.localizedStandardContains(texto) }
     }
 }

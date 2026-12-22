@@ -51,6 +51,135 @@ struct MelhoriasTests {
         try gestor().terminar(t)
     }
 
+    // MARK: Treino mais rápido
+
+    @Test func pesoPassaAsSeriesSeguintesPorFazer() throws {
+        let r = rotina([supino, remada])
+        try fazer(r, peso: 60, reps: 8)
+        let t = try gestor().iniciar(rotina: r)
+        try gestor().adicionarSerie(a: t.groups[0], em: t)
+        try gestor().adicionarSerie(a: t.groups[0], em: t)
+        let s = t.groups[0].sets // 60, 60, 60, 60
+        s[0].isWarmup = true
+        s[3].weightKg = 70 // diferente de propósito
+        s[1].weightKg = 65
+        try gestor().propagarPeso(de: s[1], antes: 60, em: t)
+        #expect(t.groups[0].sets.map(\.weightKg) == [60, 65, 65, 70])
+        #expect(t.groups[1].sets.map(\.weightKg) == [60, 60])
+    }
+
+    @Test func pesoNaoMudaSeriesFeitasNemVemDoAquecimento() throws {
+        let r = rotina([supino])
+        try fazer(r, peso: 60, reps: 8)
+        let t = try gestor().iniciar(rotina: r)
+        let s = t.groups[0].sets
+        _ = try gestor().alternar(s[1], em: t.groups[0])
+        s[0].weightKg = 65
+        try gestor().propagarPeso(de: s[0], antes: 60, em: t)
+        #expect(s[1].weightKg == 60)
+        s[1].isDone = false
+        s[0].isWarmup = true
+        try gestor().propagarPeso(de: s[0], antes: 60, em: t)
+        #expect(s[1].weightKg == 60)
+    }
+
+    @Test func recentesSemRepetidosDoMaisNovoParaOMaisAntigo() throws {
+        try fazer(rotina([supino]), peso: 60, reps: 8, diasAtras: 5)
+        try fazer(rotina([supino]), peso: 60, reps: 8, diasAtras: 3)
+        try fazer(rotina([remada]), peso: 50, reps: 8, diasAtras: 1)
+        #expect(try GestorTreino.recentes(em: context).map(\.name) == ["Remada", "Supino"])
+    }
+
+    // MARK: Bugs encontrados a 22 de dezembro
+
+    /// Uma série de três no topo não chega: as por marcar são apagadas ao terminar.
+    @Test func naoSobeSeNaoFizeramAsSeriesTodas() throws {
+        let r = rotina([supino])
+        let t = try gestor().iniciar(rotina: r)
+        let s = t.groups[0].sets[0]
+        s.weightKg = 60
+        _ = try gestor().alternar(s, em: t.groups[0])
+        try gestor().terminar(t)
+        let hoje = try gestor(sobe: true).iniciar(rotina: r)
+        #expect(hoje.groups[0].sets.map(\.weightKg) == [60, 60])
+    }
+
+    @Test func naoSobePorCausaDeOutraRotinaNemDeOutroIntervalo() throws {
+        let leve = rotina([supino], nome: "Leve")
+        try fazer(leve, peso: 60, reps: 8)
+        let pesada = rotina([supino], nome: "Pesada")
+        pesada.sortedItems[0].targetReps = 3
+        pesada.sortedItems[0].targetRepsMax = 5
+        let hoje = try gestor(sobe: true).iniciar(rotina: pesada)
+        #expect(hoje.groups[0].sets.map(\.weightKg) == [60, 60])
+        try gestor().descartar(hoje)
+
+        leve.sortedItems[0].targetReps = 3
+        leve.sortedItems[0].targetRepsMax = 5
+        let mudada = try gestor(sobe: true).iniciar(rotina: leve)
+        #expect(mudada.groups[0].sets.map(\.weightKg) == [60, 60])
+    }
+
+    @Test func cadaRotinaLembraOSeuPeso() throws {
+        let leve = rotina([supino], nome: "Leve"), pesada = rotina([supino], nome: "Pesada")
+        try fazer(leve, peso: 50, reps: 7, diasAtras: 3)
+        try fazer(pesada, peso: 80, reps: 7, diasAtras: 1)
+        #expect(try gestor().iniciar(rotina: leve).groups[0].sets.map(\.weightKg) == [50, 50])
+    }
+
+    @Test func oMesmoExercicioDuasVezesNaoMisturaOsPesos() throws {
+        let r = rotina([supino, supino])
+        let t = try gestor().iniciar(rotina: r)
+        for (g, peso) in zip(t.groups, [80.0, 50.0]) {
+            for s in g.sets {
+                s.weightKg = peso
+                s.reps = 6
+                _ = try gestor().alternar(s, em: g)
+            }
+        }
+        try gestor().terminar(t)
+        let hoje = try gestor().iniciar(rotina: r)
+        #expect(hoje.groups.map { $0.sets.map(\.weightKg) } == [[80, 80], [50, 50]])
+    }
+
+    @Test func trocarNaoPerdeAsSeriesFeitas() throws {
+        let t = try gestor().iniciar(rotina: rotina([supino, remada]))
+        t.groups[0].sets[0].weightKg = 60
+        _ = try gestor().alternar(t.groups[0].sets[0], em: t.groups[0])
+        let novo = Exercise(name: "Flexões", muscleGroup: "Peito", equipment: "Peso do corpo")
+        context.insert(novo)
+        try gestor().trocar(t.groups[0], por: novo, em: t)
+        #expect(t.groups.map(\.name) == ["Supino", "Flexões", "Remada"])
+        #expect(t.groups.map(\.sets.count) == [1, 1, 2])
+        #expect(t.doneSets.map(\.weightKg) == [60])
+    }
+
+    @Test func trocarTempoPorRepeticoesNaoDeixaZeros() throws {
+        let prancha = Exercise(name: "Prancha", muscleGroup: "Core", equipment: "Peso do corpo", kind: .time)
+        context.insert(prancha)
+        let t = try gestor().iniciar(rotina: rotina([prancha]))
+        try gestor().trocar(t.groups[0], por: supino, em: t)
+        #expect(t.groups[0].sets.allSatisfy { $0.reps == 10 && $0.durationSeconds == 0 })
+        try gestor().trocar(t.groups[0], por: prancha, em: t)
+        #expect(t.groups[0].sets.allSatisfy { $0.reps == 0 && $0.durationSeconds == 30 })
+    }
+
+    @Test func apagarExercicioTiraODasRotinas() throws {
+        let r = rotina([supino, remada])
+        try gestor().apagar(supino)
+        #expect(r.sortedItems.map { $0.exercise?.name } == ["Remada"])
+    }
+
+    @Test func mudarOInicioMantemADuracao() {
+        let t = Workout(startedAt: .now.addingTimeInterval(-7200))
+        t.endedAt = t.startedAt.addingTimeInterval(3600)
+        let novo = t.startedAt.addingTimeInterval(-86_400)
+        t.mudarInicio(para: novo)
+        #expect(t.startedAt == novo)
+        #expect(t.endedAt == novo.addingTimeInterval(3600))
+        #expect(t.inicioMaximo <= Date.now.addingTimeInterval(-3599))
+    }
+
     // MARK: Progressão
 
     @Test func sobeOPesoQuandoChegouAoAlvo() throws {
