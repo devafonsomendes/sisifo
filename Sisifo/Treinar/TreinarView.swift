@@ -6,6 +6,8 @@ import SwiftData
 struct TreinarView: View {
     /// Muda para o separador Histórico (o ContentView é que sabe dos separadores).
     var verHistorico: () -> Void = {}
+    /// Traz este separador para a frente, quando o pedido vem da Siri e estás noutro.
+    var mostrarSeparador: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
@@ -138,7 +140,7 @@ struct TreinarView: View {
     }
 
     /// Só as rotinas com exercícios se podem começar.
-    private var comExercicios: [Routine] { rotinas.filter { !$0.sortedItems.isEmpty } }
+    private var comExercicios: [Routine] { rotinas.filter { $0.sortedItems.contains { $0.exercise != nil } } }
 
     /// A rotina feita há mais tempo (ou nunca feita). Em empate (nunca feitas),
     /// fica a primeira por ordem alfabética, para não saltar de um dia para o outro.
@@ -207,6 +209,8 @@ struct TreinarView: View {
 
     private func atenderPedido() {
         pedidoComecar = false
+        mostrarSeparador()
+        aConfigurar = false
         if let aberto = abertos.first {
             caminho = NavigationPath([aberto])
         } else {
@@ -385,7 +389,8 @@ extension TreinarView {
 
     private var diasTexto: String {
         let n = ultimos7.filter(\.treinou).count
-        return n == 1 ? "1 treino" : "\(n) treinos"
+        // Conta dias, não treinos: dois treinos no mesmo dia são um troço só do arco.
+        return n == 1 ? "1 dia de treino" : "\(n) dias de treino"
     }
 
     /// Os últimos sete dias, acabando hoje: à segunda-feira o arco não fica vazio.

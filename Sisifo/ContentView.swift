@@ -7,13 +7,14 @@ struct ContentView: View {
     @State private var separador = Separador.treinar
     @AppStorage(Preferencias.abertura) private var mostrarAbertura = true
     @AppStorage(Preferencias.aparencia) private var aparencia = Aparencia.sistema
+    @AppStorage(Preferencias.pedidoComecar) private var pedidoComecar = false
     /// Lido só uma vez: mudar a definição não faz a abertura aparecer a meio.
     @State private var aAbrir: Bool?
 
     var body: some View {
         ZStack {
             TabView(selection: $separador) {
-                TreinarView(verHistorico: { separador = .historico })
+                TreinarView(verHistorico: { separador = .historico }, mostrarSeparador: { separador = .treinar })
                     .tabItem { Label("Treinar", systemImage: "dumbbell.fill") }
                     .tag(Separador.treinar)
                 RotinasView()
@@ -32,5 +33,7 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(aparencia.esquema)
+        // Pedido da Siri noutro separador: o Treinar escondido pode não o ver, por isso vai para a frente.
+        .onChange(of: pedidoComecar, initial: true) { _, pedido in if pedido { separador = .treinar } }
     }
 }

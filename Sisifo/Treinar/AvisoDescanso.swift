@@ -5,6 +5,8 @@ import UserNotifications
 ///
 /// É uma notificação local agendada para a hora do fim: o iOS mostra-a mesmo
 /// com a app suspensa, coisa que um temporizador dentro da app não consegue.
+/// Com um modo de Foco ligado, o iOS cala-a, a não ser que ponhas o Sísifo nas apps
+/// permitidas desse Foco. Furar o Foco (`.timeSensitive`) exige uma conta Apple paga.
 /// Com a app aberta não aparece nada (a cápsula do descanso já vibra).
 enum AvisoDescanso {
     private static let id = "fim-do-descanso"
@@ -19,7 +21,6 @@ enum AvisoDescanso {
             conteudo.title = "Descanso acabou"
             conteudo.body = proximo.map { "Próxima série: \($0)" } ?? "Vamos à próxima série."
             conteudo.sound = .default
-            conteudo.interruptionLevel = .timeSensitive
             let segundos = fim.timeIntervalSinceNow
             guard segundos > 1 else { return }
             let pedido = UNNotificationRequest(

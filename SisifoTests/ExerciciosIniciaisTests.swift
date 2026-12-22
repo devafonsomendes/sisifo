@@ -55,6 +55,15 @@ struct ExerciciosIniciaisTests {
         #expect(try ids("supino").contains("supino-plano-barra"))
     }
 
+    @Test func pesquisaPalavraAPalavra() throws {
+        try ExerciciosIniciais.carregarSeNecessario(em: context)
+        let nomes = { (texto: String) in try self.todos().filter { Sinonimos.corresponde($0, a: texto) }.map(\.name) }
+        #expect(try nomes("supino halteres").contains("Supino inclinado com halteres"))
+        #expect(try nomes("remada barra").contains("Remada com barra"))
+        #expect(try !nomes("supino halteres").contains("Supino plano com barra"))
+        #expect(try nomes("supino xyz").isEmpty)
+    }
+
     /// Procurar pelo músculo, com ou sem acento, também encontra (a queixa do "bíceps").
     @Test func pesquisaPorMusculo() throws {
         try ExerciciosIniciais.carregarSeNecessario(em: context)

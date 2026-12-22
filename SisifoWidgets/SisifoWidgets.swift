@@ -12,14 +12,22 @@ struct SisifoWidgets: WidgetBundle {
 }
 
 struct TreinoLiveActivity: Widget {
+    /// Passado o fim do descanso (o staleDate), o estado que a app mandou já não é
+    /// verdade: sem descanso, mostra "A seguir" e as séries feitas.
+    private func atual(_ contexto: ActivityViewContext<TreinoAtividade>) -> TreinoAtividade.ContentState {
+        var estado = contexto.state
+        if contexto.isStale { estado.fimDescanso = nil }
+        return estado
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TreinoAtividade.self) { contexto in
-            EcraBloqueado(atributos: contexto.attributes, estado: contexto.state)
+            EcraBloqueado(atributos: contexto.attributes, estado: atual(contexto))
                 .padding(16)
                 .activityBackgroundTint(Color.black.opacity(0.85))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { contexto in
-            let e = contexto.state
+            let e = atual(contexto)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Label(contexto.attributes.titulo, systemImage: "dumbbell.fill")

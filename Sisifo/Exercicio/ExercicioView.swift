@@ -173,16 +173,10 @@ struct ExercicioView: View {
     }
 
     private func apagar() {
-        // As séries antigas guardam uma cópia do nome; a ligação passa a nil (.nullify).
-        for serie in exercicio.workoutSets ?? [] where serie.exerciseName.isEmpty {
-            serie.exerciseName = exercicio.name
-        }
-        context.delete(exercicio)
         do {
-            try context.save()
+            try GestorTreino(context: context).apagar(exercicio)
             dismiss()
         } catch {
-            context.rollback()
             erro = error.localizedDescription
         }
     }

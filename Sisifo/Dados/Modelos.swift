@@ -159,6 +159,18 @@ final class Workout {
 
     var allSets: [WorkoutSet] { sets ?? [] }
 
+    /// Corrige a hora de início e leva o fim atrás, para a duração ficar igual.
+    func mudarInicio(para novo: Date) {
+        endedAt = endedAt?.addingTimeInterval(novo.timeIntervalSince(startedAt))
+        startedAt = novo
+    }
+
+    /// O início mais tarde que se pode escolher sem o treino acabar no futuro.
+    var inicioMaximo: Date {
+        let duracao = max(0, endedAt?.timeIntervalSince(startedAt) ?? 0)
+        return Date.now.addingTimeInterval(-duracao)
+    }
+
     var doneSets: [WorkoutSet] { allSets.filter(\.isDone) }
 
     /// Volume total em kg: soma de peso × repetições das séries feitas, sem aquecimento.
