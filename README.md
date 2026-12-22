@@ -39,14 +39,15 @@ It is also how I am learning native iOS development, so the code favours clarity
 ## Features
 
 - **Pre-filled sets.** Weight and reps come from your last finished workout for that exercise, or from the routine's targets if there is none.
-- **Double progression with rep ranges.** Each routine exercise has a rep range (e.g. 8–12). When you reach the top of the range on every set, the weight comes pre-filled one step higher (2.5 kg by default, configurable or off) and the reps drop back to the bottom of the range.
+- **Change a weight once.** The new weight carries over to the remaining sets.
+- **Double progression with rep ranges.** Each routine exercise has a rep range (e.g. 8–12). When you reach the top of the range on every planned set of that routine, the weight comes pre-filled one step higher (2.5 kg by default, configurable or off) and the reps drop back to the bottom of the range.
 - **Routine editor.** Number boxes for sets and for the rep range (min and max, validated), warm-up sets, per-exercise rest and notes, and a summary of sets and estimated time.
 - **Pick any routine.** The home screen suggests the routine you did longest ago, but the title is a picker and the other routines sit right under the Start button.
 - **Warm-up sets** (long-press the set number). They don't count towards volume, records or the next pre-fill.
 - **Rest that works with the phone locked.** A local notification fires when the rest ends, and a Live Activity shows the countdown and the next set on the Lock Screen and in the Dynamic Island. Each exercise can have its own rest length.
 - **Per-exercise screen** with personal records, an estimated 1RM (Epley), a Swift Charts progress chart, recent history and your own notes ("bench on 4"), which also show during the workout.
 - **Change the workout on the fly**: move, swap or remove a whole exercise. A plate calculator for barbell exercises.
-- **189 built-in exercises**, including cardio machines, searchable in Portuguese or English or by gym slang ("fly na máquina", "t-bar", "mesa flexora"), filtered by muscle group, plus your own. Each built-in one has its own vector pictogram.
+- **189 built-in exercises**, including cardio machines, searchable in Portuguese or English or by gym slang ("fly na máquina", "t-bar", "mesa flexora"), filtered by muscle group with your recent ones first, plus your own. Each built-in one has its own vector pictogram.
 - **Today at a glance.** The home screen suggests the routine you have not done for the longest, with your week, workouts and volume this month, streak and your last three workouts.
 - **Routines** with ordering, target sets and reps.
 - **Timed sets** for exercises such as planks, logged in seconds instead of reps.
@@ -111,7 +112,7 @@ Key decisions:
 
 ## Tests
 
-39 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, double progression by rep range, warm-up sets from the routine, warm-ups staying out of volume and pre-fill, moving, swapping and removing exercises mid-workout, the migration of old data, backup round-trips without duplicates, 1RM and plate maths, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
+56 tests with Swift Testing, run against an in-memory store. They cover the rules that would silently corrupt data if they broke: pre-fill from the last finished workout, double progression by rep range, warm-up sets from the routine, warm-ups staying out of volume and pre-fill, moving, swapping and removing exercises mid-workout, the migration of old data, backup round-trips without duplicates, 1RM and plate maths, unfinished sets being dropped, editing a routine not changing history, discard cascading to sets, timed sets, the exercise catalogue updating existing data without duplicates, every exercise having a pictogram, search by synonyms, kg/lb round-trips, CSV export, and the schema staying CloudKit-compatible.
 
 ## Getting started
 
