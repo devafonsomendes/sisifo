@@ -24,6 +24,8 @@ struct TreinoAtivoView: View {
     @State private var saida: Saida?
     @State private var erro: String?
     @FocusState private var campoAtivo: Campo?
+    /// O peso que a série tinha ao tocar no campo, para saber quais as seguintes a mudar.
+    @State private var pesoAntes = 0.0
 
     private var gestor: GestorTreino { GestorTreino(context: context) }
 
@@ -93,6 +95,7 @@ struct TreinoAtivoView: View {
                  : "Sai deste treino; a rotina não muda.")
         }
         .alertaErro($erro)
+        .onChange(of: campoAtivo) { anterior, novo in mudouCampo(de: anterior, para: novo) }
         // Com a opção ligada (Definições), o ecrã não se apaga durante o treino.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = ecraLigado
@@ -158,7 +161,7 @@ struct TreinoAtivoView: View {
         .safeAreaInset(edge: .bottom) {
             // Com o teclado aberto, a cápsula ficava por baixo do botão OK. A contagem continua.
             if let fim = treino.restEndsAt, campoAtivo == nil {
-                DescansoBarra(fim: fim) { mudarDescanso(nil) } mais: { mudarDescanso(fim.addingTimeInterval(30)) }
+                DescansoBarra(fim: fim) { mudarDescanso(nil) } ajustar: { ajustarDescanso(fim, por: $0) }
                     .id(fim)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
@@ -188,6 +191,25 @@ struct TreinoAtivoView: View {
             let segundos = (grupo.exercise?.restSeconds ?? 0) > 0 ? grupo.exercise!.restSeconds : descanso
             mudarDescanso(feita && descansoAutomatico ? Date.now.addingTimeInterval(Double(segundos)) : nil)
         }
+    }
+
+    /// Ao sair de um campo de peso, o peso novo passa às séries seguintes. É só ao
+    /// sair, e não a cada tecla: ao escrever 62,5 passava primeiro 6 e depois 62.
+    private func mudouCampo(de anterior: Campo?, para novo: Campo?) {
+        if case .peso(let id) = anterior, let serie = treino.allSets.first(where: { $0.persistentModelID == id }) {
+            tentar { try gestor.propagarPeso(de: serie, antes: pesoAntes, em: treino) }
+            // A notificação e a Live Activity dizem o peso da próxima série.
+            if let fim = treino.restEndsAt, fim > .now { mudarDescanso(fim) }
+        }
+        if case .peso(let id) = novo, let serie = treino.allSets.first(where: { $0.persistentModelID == id }) {
+            pesoAntes = serie.weightKg
+        }
+    }
+
+    /// Tira ou acrescenta segundos ao descanso. Tirar mais do que falta acaba-o já.
+    private func ajustarDescanso(_ fim: Date, por segundos: Double) {
+        let novo = fim.addingTimeInterval(segundos)
+        mudarDescanso(novo > .now ? novo : nil)
     }
 
     /// Muda o fim do descanso no treino (fica guardado), na notificação e na Live Activity.
@@ -399,13 +421,13 @@ private struct CampoNumero: View {
 private struct DescansoBarra: View {
     let fim: Date
     let fechar: () -> Void
-    let mais: () -> Void
+    let ajustar: (Double) -> Void
 
     @State private var acabou = false
     @AppStorage(Preferencias.vibrar) private var vibrar = true
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(acabou ? "Descanso acabou" : "Descanso").rotulo()
                 if acabou {
@@ -413,15 +435,14 @@ private struct DescansoBarra: View {
                 } else {
                     Text(timerInterval: min(Date.now, fim)...fim, countsDown: true)
                         .font(.cronometro)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !acabou {
-                Button("+30 s", action: mais)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .frame(minWidth: 64, minHeight: 52)
-                    .overlay(Capsule().strokeBorder(Tema.linha, lineWidth: 1))
+                botao("−30", nome: "Menos 30 segundos") { ajustar(-30) }
+                botao("+30", nome: "Mais 30 segundos") { ajustar(30) }
             }
             Button(acabou ? "Fechar" : "Saltar", action: fechar)
                 .font(.headline)
@@ -441,6 +462,18 @@ private struct DescansoBarra: View {
             try? await Task.sleep(for: .seconds(max(0, fim.timeIntervalSinceNow)))
             if !Task.isCancelled { acabou = true }
         }
+    }
+
+    private func botao(_ texto: String, nome: String, acao: @escaping () -> Void) -> some View {
+        Button(action: acao) {
+            Text(texto)
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(Color.primary)
+                .frame(minWidth: 54, minHeight: 52)
+                .overlay(Capsule().strokeBorder(Tema.linha, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .accessibilityLabel(nome)
     }
 }
 

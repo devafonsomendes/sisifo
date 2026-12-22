@@ -51,6 +51,45 @@ struct MelhoriasTests {
         try gestor().terminar(t)
     }
 
+    // MARK: Treino mais rápido
+
+    @Test func pesoPassaAsSeriesSeguintesPorFazer() throws {
+        let r = rotina([supino, remada])
+        try fazer(r, peso: 60, reps: 8)
+        let t = try gestor().iniciar(rotina: r)
+        try gestor().adicionarSerie(a: t.groups[0], em: t)
+        try gestor().adicionarSerie(a: t.groups[0], em: t)
+        let s = t.groups[0].sets // 60, 60, 60, 60
+        s[0].isWarmup = true
+        s[3].weightKg = 70 // diferente de propósito
+        s[1].weightKg = 65
+        try gestor().propagarPeso(de: s[1], antes: 60, em: t)
+        #expect(t.groups[0].sets.map(\.weightKg) == [60, 65, 65, 70])
+        #expect(t.groups[1].sets.map(\.weightKg) == [60, 60])
+    }
+
+    @Test func pesoNaoMudaSeriesFeitasNemVemDoAquecimento() throws {
+        let r = rotina([supino])
+        try fazer(r, peso: 60, reps: 8)
+        let t = try gestor().iniciar(rotina: r)
+        let s = t.groups[0].sets
+        _ = try gestor().alternar(s[1], em: t.groups[0])
+        s[0].weightKg = 65
+        try gestor().propagarPeso(de: s[0], antes: 60, em: t)
+        #expect(s[1].weightKg == 60)
+        s[1].isDone = false
+        s[0].isWarmup = true
+        try gestor().propagarPeso(de: s[0], antes: 60, em: t)
+        #expect(s[1].weightKg == 60)
+    }
+
+    @Test func recentesSemRepetidosDoMaisNovoParaOMaisAntigo() throws {
+        try fazer(rotina([supino]), peso: 60, reps: 8, diasAtras: 5)
+        try fazer(rotina([supino]), peso: 60, reps: 8, diasAtras: 3)
+        try fazer(rotina([remada]), peso: 50, reps: 8, diasAtras: 1)
+        #expect(try GestorTreino.recentes(em: context).map(\.name) == ["Remada", "Supino"])
+    }
+
     // MARK: Progressão
 
     @Test func sobeOPesoQuandoChegouAoAlvo() throws {

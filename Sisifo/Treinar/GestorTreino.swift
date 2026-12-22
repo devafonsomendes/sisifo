@@ -132,6 +132,23 @@ struct GestorTreino {
         return serie.isDone
     }
 
+    /// Mudaste o peso de uma série: passa o novo às seguintes por fazer.
+    ///
+    /// Só mexe nas que tinham o mesmo peso que esta (ou nenhum). Se puseste pesos
+    /// diferentes de propósito (60, 65, 70), esses ficam como estão. O aquecimento
+    /// não passa o peso às séries a sério, nem o contrário.
+    func propagarPeso(de serie: WorkoutSet, antes: Double, em treino: Workout) throws {
+        let igual = { (a: Double, b: Double) in abs(a - b) < 0.01 }
+        guard serie.weightKg > 0, !serie.isWarmup, !igual(serie.weightKg, antes) else { return }
+        for seguinte in treino.allSets
+        where seguinte.exerciseOrder == serie.exerciseOrder && seguinte.order > serie.order
+            && !seguinte.isDone && !seguinte.isWarmup
+            && (igual(seguinte.weightKg, antes) || seguinte.weightKg == 0) {
+            seguinte.weightKg = serie.weightKg
+        }
+        try guardar()
+    }
+
     /// Passa uma série a aquecimento, ou de volta a série normal.
     func alternarAquecimento(_ serie: WorkoutSet) throws {
         serie.isWarmup.toggle()
@@ -195,6 +212,20 @@ struct GestorTreino {
             context.rollback()
             throw error
         }
+    }
+
+    /// Os exercícios que fizeste há menos tempo, sem repetidos, para o topo do seletor.
+    /// Lê só os últimos 20 treinos: chega, e não pesa com anos de histórico.
+    static func recentes(em context: ModelContext) throws -> [Exercise] {
+        var consulta = FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt != nil },
+                                                sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        consulta.fetchLimit = 20
+        var vistos = Set<PersistentIdentifier>()
+        return try context.fetch(consulta)
+            .flatMap(\.groups)
+            .filter { $0.sets.contains(where: \.isDone) }
+            .compactMap(\.exercise)
+            .filter { vistos.insert($0.persistentModelID).inserted }
     }
 
     /// As séries (sem aquecimento) do treino terminado mais recente com este exercício.
